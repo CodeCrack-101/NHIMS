@@ -130,7 +130,7 @@ export const generateInvoiceImageBlob = async (invoice) => {
 
   p.font('normal', 5.5)
   p.color([226, 232, 240])
-  p.text('Mob: +91 8828251111, +91 9930317192', titleX, 14.5)
+  p.text('Mob: +91 8828251111, +91 9594666567', titleX, 14.5)
   p.wrapText(
     'Rani Residency, Shop No 02, Opp Alpha Park Near Taj Darbar, Chirag Nagar, Ghatkopar (W), Mumbai 400086',
     titleX,

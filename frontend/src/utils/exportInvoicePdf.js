@@ -1,5 +1,11 @@
-import { jsPDF } from 'jspdf'
-import { formatCatalogueLabel } from '../services/catalogueService.js'
+import jsPDF from 'jspdf'
+
+/**
+ * Enhanced PDF & Print Engine for NH Wallpaper Billing
+ * Supports 4 x 10 Inches Thermal Paper (101.6 mm x 254 mm) with Dynamic Multi-Page Pagination.
+ * When items exceed the single-page limit, it automatically splits onto Page 2 cleanly
+ * so items, totals, signatory, and terms never get crushed or cut off!
+ */
 
 const formatCurrencyPdf = (val) => {
   const num = Number(val) || 0
@@ -17,6 +23,16 @@ const formatNumberPdf = (val) => {
   })
 }
 
+const formatCatalogueLabel = (slug) => {
+  if (!slug) return '—'
+  const upper = slug.toUpperCase()
+  if (upper === 'EW') return 'EPIC WALL'
+  if (upper === 'SP') return 'SELFIE POINT'
+  if (upper === 'RT') return 'ROYAL TEXTURE'
+  if (upper === 'WT') return 'WALL TEXTURE'
+  return slug.replace(/_/g, ' ')
+}
+
 const loadLogoAsDataUrl = (src = '/Logo.png') =>
   new Promise((resolve) => {
     const img = new Image()
@@ -24,10 +40,10 @@ const loadLogoAsDataUrl = (src = '/Logo.png') =>
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas')
-        canvas.width = 160
-        canvas.height = 160
+        canvas.width = img.naturalWidth || img.width
+        canvas.height = img.naturalHeight || img.height
         const ctx = canvas.getContext('2d')
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        ctx.drawImage(img, 0, 0)
         resolve(canvas.toDataURL('image/png'))
       } catch {
         resolve(null)
@@ -44,10 +60,10 @@ const loadSignatureAsDataUrl = (src = '/signature.png') =>
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas')
-        canvas.width = img.naturalWidth || 300
-        canvas.height = img.naturalHeight || 150
+        canvas.width = img.naturalWidth || img.width
+        canvas.height = img.naturalHeight || img.height
         const ctx = canvas.getContext('2d')
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        ctx.drawImage(img, 0, 0)
         resolve(canvas.toDataURL('image/png'))
       } catch {
         resolve(null)
@@ -58,7 +74,7 @@ const loadSignatureAsDataUrl = (src = '/signature.png') =>
   })
 
 /**
- * 1. PDF DOWNLOAD & PRINT ENGINE: 4 x 10 Inches Auto-Fitting Single Page Engine
+ * 1. PDF DOCUMENT GENERATOR ENGINE
  */
 const generateInvoicePdfDoc = async (invoice) => {
   if (!invoice) return
@@ -66,306 +82,410 @@ const generateInvoicePdfDoc = async (invoice) => {
   const items = invoice.items || []
   const n = items.length
 
-  // Dynamic automatic scaling strictly for 4x10 inches (101.6 mm x 254 mm)
-  let scale = 1.0
-  let rowHeight = 7.5
-  let tableFontSize = 7.5
-  let headerHeight = 24
-  let customerBoxHeight = 14
-
-  if (n <= 3) {
-    scale = 1.10
-    rowHeight = 9.8
-    tableFontSize = 8.4
-    headerHeight = 26
-    customerBoxHeight = 15
-  } else if (n <= 6) {
-    scale = 1.0
-    rowHeight = 8.2
-    tableFontSize = 7.6
-    headerHeight = 24
-    customerBoxHeight = 14
-  } else if (n <= 10) {
-    scale = 0.88
-    rowHeight = 6.6
-    tableFontSize = 6.8
-    headerHeight = 22
-    customerBoxHeight = 12.5
-  } else if (n <= 16) {
-    scale = 0.78
-    rowHeight = 5.2
-    tableFontSize = 6.0
-    headerHeight = 20
-    customerBoxHeight = 11.5
-  } else if (n <= 22) {
-    scale = 0.68
-    rowHeight = 4.4
-    tableFontSize = 5.2
-    headerHeight = 18.5
-    customerBoxHeight = 10.5
-  } else {
-    scale = 0.60
-    rowHeight = 3.8
-    tableFontSize = 4.6
-    headerHeight = 17
-    customerBoxHeight = 9.5
-  }
-
   // Exact 4 x 10 inch paper dimensions: 101.6 mm x 254 mm
-  const doc = new jsPDF({
-    orientation: 'portrait',
-    unit: 'mm',
-    format: [101.6, 254],
-  })
-
-  const logoDataUrl = await loadLogoAsDataUrl('/Logo.png')
-  const signatureDataUrl = await loadSignatureAsDataUrl('/signature.png')
   const pageWidth = 101.6
   const pageHeight = 254
   const marginX = 4.0
   const usableWidth = pageWidth - marginX * 2 // 93.6 mm
 
-  // Payment Status resolution
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: [pageWidth, pageHeight],
+  })
+
+  const logoDataUrl = await loadLogoAsDataUrl('/Logo.png')
+  const signatureDataUrl = await loadSignatureAsDataUrl('/signature.png')
   const isUnpaid = (invoice.paymentStatus || '').toUpperCase() === 'UNPAID'
-
-  // 1. Header Banner
-  const topY = 3.5
-  doc.setFillColor(15, 23, 42)
-  doc.roundedRect(marginX, topY, usableWidth, headerHeight, 2, 2, 'F')
-
-  const logoSize = Math.round(headerHeight * 0.72)
-  if (logoDataUrl) {
-    doc.addImage(logoDataUrl, 'PNG', marginX + 2.5, topY + (headerHeight - logoSize) / 2, logoSize, logoSize)
-  }
-
-  const titleX = logoDataUrl ? marginX + logoSize + 4.5 : marginX + 3.5
-  doc.setTextColor(255, 255, 255)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(10.5 * scale)
-  doc.text('NH Wallpaper', titleX, topY + 5.2 * scale)
-
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(6.2 * scale)
-  doc.setTextColor(255, 255, 255)
-  doc.text('Wallpaper Wholesaler', titleX, topY + 9.0 * scale)
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5.4 * scale)
-  doc.setTextColor(226, 232, 240)
-  doc.text('Mob: +91 9594666567, 9930317192', titleX, topY + 12.5 * scale)
-
-  doc.setFontSize(4.6 * scale)
-  doc.setTextColor(203, 213, 225)
-  doc.text(
-    'Rani Residency, Shop 02, Opp Alpha Park, Chirag Ngr, Ghatkopar(W), Mumbai 400086',
-    titleX,
-    topY + 15.8 * scale,
-    { maxWidth: 36 * scale }
-  )
-
-  // GST & Metadata right side inside Header Banner
-  doc.setTextColor(255, 255, 255)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(5.6 * scale)
-  doc.text('GSTIN: 27DXLPR9950M1ZB', pageWidth - marginX - 3, topY + 5.2 * scale, {
-    align: 'right',
-  })
-
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.2 * scale)
-  doc.text(`Invoice: ${invoice.invoiceNumber}`, pageWidth - marginX - 3, topY + 9.5 * scale, {
-    align: 'right',
-  })
-
-  const invDateObj = new Date(invoice.invoiceDate || invoice.createdAt || Date.now())
-  const dateFormatted = invDateObj.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
-  const timeFormatted = invDateObj.toLocaleTimeString('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  })
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5.2 * scale)
-  doc.setTextColor(203, 213, 225)
-  doc.text(`Date: ${dateFormatted}`, pageWidth - marginX - 3, topY + 13.2 * scale, {
-    align: 'right',
-  })
-  doc.text(`Time: ${timeFormatted}`, pageWidth - marginX - 3, topY + 16.5 * scale, {
-    align: 'right',
-  })
-
-  // 2. Customer Details Box
-  let currentY = topY + headerHeight + (scale < 0.8 ? 1.8 : 2.5)
-  doc.setFillColor(248, 250, 252)
-  doc.setDrawColor(203, 213, 225)
-  doc.roundedRect(marginX, currentY, usableWidth, customerBoxHeight, 1.5, 1.5, 'FD')
-
-  // Vertical divider inside Customer Box
-  const custSplitX = marginX + usableWidth * 0.55
-  doc.setDrawColor(226, 232, 240)
-  doc.line(custSplitX, currentY + 1.2, custSplitX, currentY + customerBoxHeight - 1.2)
-
-  doc.setTextColor(100, 116, 139)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(5.5 * scale)
-  doc.text('BILL TO CUSTOMER', marginX + 3, currentY + 3.8 * scale)
-
-  doc.setTextColor(15, 23, 42)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(6.8 * scale)
-  doc.text(invoice.customerName || 'Walk-in Customer', marginX + 3, currentY + 7.5 * scale, {
-    maxWidth: custSplitX - marginX - 4,
-  })
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5.5 * scale)
-  doc.setTextColor(71, 85, 105)
-  doc.text(`+91 ${invoice.mobileNumber || 'N/A'}`, marginX + 3, currentY + 11.2 * scale)
-
-  // Invoice Summary Right Column inside Customer Box
-  doc.setTextColor(100, 116, 139)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(5.5 * scale)
-  doc.text('INVOICE SUMMARY', custSplitX + 3, currentY + 3.8 * scale)
-
   const billerDisplayName = invoice.billerName || invoice.createdBy?.fullName || invoice.createdBy?.email || 'Admin'
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5.5 * scale)
-  doc.setTextColor(71, 85, 105)
-  doc.text(
-    `Items: ${invoice.totalItems || items.length}  |  Qty: ${invoice.totalQuantity || 0} Rolls`,
-    custSplitX + 3,
-    currentY + 7.5 * scale
-  )
-  doc.text(
-    `Billed By: ${billerDisplayName}`,
-    custSplitX + 3,
-    currentY + 11.2 * scale,
-    { maxWidth: usableWidth * 0.45 - 6 }
-  )
 
-  // 3. Items Table
-  currentY += customerBoxHeight + (scale < 0.8 ? 1.8 : 2.5)
+  // Proportional sizing & layout constants
+  let scale = 1.0
+  let baseRowH = 7.5
+  let tableFontSize = 7.2
+  let headerHeight = 24
+  let customerBoxHeight = 14
 
-  // Table Column Positions tailored for 101.6mm width
-  const colX = {
-    sr: marginX + 2,
-    srW: 6,
-    cat: marginX + 9,
-    catW: 28,
-    pat: marginX + 38,
-    patW: 19,
-    qty: marginX + 58,
-    qtyW: 10,
-    rate: marginX + 69,
-    rateW: 11,
-    amt: pageWidth - marginX - 2, // right-aligned
+  if (n <= 4) {
+    scale = 1.05
+    baseRowH = 8.5
+    tableFontSize = 7.8
+    headerHeight = 25
+    customerBoxHeight = 14.5
+  } else if (n <= 8) {
+    scale = 1.0
+    baseRowH = 7.5
+    tableFontSize = 7.2
+    headerHeight = 24
+    customerBoxHeight = 14
+  } else if (n <= 14) {
+    scale = 0.90
+    baseRowH = 6.4
+    tableFontSize = 6.5
+    headerHeight = 22
+    customerBoxHeight = 13
+  } else {
+    // Multi-page mode: keep comfortably readable text & spacing
+    scale = 0.92
+    baseRowH = 6.8
+    tableFontSize = 6.8
+    headerHeight = 22
+    customerBoxHeight = 13
   }
 
-  const thH = Math.round(6.5 * (scale < 0.8 ? 0.85 : 1.0))
-  const tableStartY = currentY
-  doc.setFillColor(241, 245, 249)
-  doc.rect(marginX, currentY, usableWidth, thH, 'F')
-
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(tableFontSize)
-  doc.setTextColor(15, 23, 42)
-  const thTextY = currentY + thH * 0.68
-
-  doc.text('Sr', colX.sr, thTextY)
-  doc.text('Catalogue', colX.cat, thTextY)
-  doc.text('Pattern', colX.pat, thTextY)
-  doc.text('Qty', colX.qty, thTextY)
-  doc.text('Rate', colX.rate, thTextY)
-  doc.text('Amount', colX.amt, thTextY, { align: 'right' })
-
-  currentY += thH
-
-  items.forEach((item, index) => {
-    const isEven = index % 2 === 0
-    if (isEven) {
-      doc.setFillColor(250, 250, 250)
-      doc.rect(marginX, currentY, usableWidth, rowHeight, 'F')
-    }
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(tableFontSize)
-    doc.setTextColor(71, 85, 105)
-    const textY = currentY + rowHeight * 0.68
-
-    doc.text(String(index + 1), colX.sr, textY)
-
-    doc.setFont('helvetica', 'bold')
-    doc.setTextColor(15, 23, 42)
-    const isCustom = Boolean(item.isCustom || !item.catalogueId || item.catalogueSlug === 'CUSTOM')
-    const catLabel = isCustom
-      ? (item.catalogueName || 'Custom Item')
-      : formatCatalogueLabel(item.catalogueName || item.catalogueSlug)
-    doc.text(catLabel, colX.cat, textY, { maxWidth: colX.catW })
-
-    doc.text(String(item.patternNumber || '—'), colX.pat, textY, { maxWidth: colX.patW })
-
-    doc.setFont('helvetica', 'normal')
-    doc.setTextColor(71, 85, 105)
-    doc.text(String(item.quantity), colX.qty, textY)
-    doc.text(formatNumberPdf(item.rate), colX.rate, textY)
-
-    doc.setFont('helvetica', 'bold')
-    doc.setTextColor(15, 23, 42)
-    doc.text(formatNumberPdf(item.subtotal), colX.amt, textY, { align: 'right' })
-
-    // Row underline
-    doc.setDrawColor(203, 213, 225)
-    doc.setLineWidth(0.2)
-    doc.line(marginX, currentY + rowHeight, pageWidth - marginX, currentY + rowHeight)
-
-    currentY += rowHeight
-  })
-
-  const tableBottomY = currentY
-
-  // Header separator line
-  doc.setDrawColor(203, 213, 225)
-  doc.setLineWidth(0.3)
-  doc.line(marginX, tableStartY + thH, marginX + usableWidth, tableStartY + thH)
-
-  // Outer border & Vertical Dividers for Table (Box Grid)
-  doc.setDrawColor(203, 213, 225)
-  doc.setLineWidth(0.35)
-  doc.rect(marginX, tableStartY, usableWidth, tableBottomY - tableStartY)
+  // Column layout avoiding any overlap (total usable width = 93.6mm)
+  // Sr(6) + Catalogue(24) + Pattern(23) + Qty(10) + Rate(12) + Amount(18.6) = 93.6mm
+  const colX = {
+    sr: marginX + 1.5,
+    srW: 6,
+    cat: marginX + 8.5,
+    catW: 24,
+    pat: marginX + 33.5,
+    patW: 23,
+    qty: marginX + 57.5,
+    qtyW: 10,
+    rate: marginX + 68.5,
+    rateW: 12,
+    amt: pageWidth - marginX - 1.5, // right-aligned
+  }
 
   const verticalLines = [
     colX.cat - 1.5,
     colX.pat - 1.5,
     colX.qty - 1.5,
     colX.rate - 1.5,
-    colX.amt - 11.5,
+    colX.amt - 16.0,
   ]
-  verticalLines.forEach((vx) => {
-    doc.line(vx, tableStartY, vx, tableBottomY)
-  })
 
-  // 4. Totals & Calculations Box
-  currentY += scale < 0.8 ? 2 : 3
-  const summaryBoxWidth = Math.round(52 * scale)
-  const summaryBoxX = pageWidth - marginX - summaryBoxWidth
+  // Render Header function
+  const renderHeader = (pageNumber, totalPages) => {
+    const topY = 3.5
+    doc.setFillColor(15, 23, 42)
+    doc.roundedRect(marginX, topY, usableWidth, headerHeight, 2, 2, 'F')
 
+    const logoSize = Math.round(headerHeight * 0.72)
+    if (logoDataUrl) {
+      doc.addImage(logoDataUrl, 'PNG', marginX + 2.5, topY + (headerHeight - logoSize) / 2, logoSize, logoSize)
+    }
+
+    const titleX = logoDataUrl ? marginX + logoSize + 4.0 : marginX + 3.5
+    doc.setTextColor(255, 255, 255)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(10.5 * scale)
+    doc.text('NH Wallpaper', titleX, topY + 5.2 * scale)
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(6.2 * scale)
+    doc.setTextColor(255, 255, 255)
+    doc.text('Wallpaper Wholesaler', titleX, topY + 9.0 * scale)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(5.2 * scale)
+    doc.setTextColor(226, 232, 240)
+    // Updated primary contact numbers: 8828251111 & 9594666567
+    doc.text('Mob: +91 8828251111, 9594666567', titleX, topY + 12.5 * scale)
+
+    doc.setFontSize(4.4 * scale)
+    doc.setTextColor(203, 213, 225)
+    doc.text(
+      'Rani Residency, Shop 02, Opp Alpha Park, Chirag Ngr, Ghatkopar(W), Mumbai 400086',
+      titleX,
+      topY + 15.8 * scale,
+      { maxWidth: usableWidth - (titleX - marginX) - 2 }
+    )
+
+    // Top Right Invoice Info
+    const rightX = pageWidth - marginX - 3.5
+    doc.setTextColor(255, 255, 255)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(5.8 * scale)
+    doc.text('GSTIN: 27DXLPR9950M1ZB', rightX, topY + 4.8 * scale, { align: 'right' })
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7.2 * scale)
+    doc.text(`Invoice: ${invoice.invoiceNumber}`, rightX, topY + 9.0 * scale, { align: 'right' })
+
+    const invDate = new Date(invoice.invoiceDate || invoice.createdAt)
+    const dateFormatted = invDate.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
+    const timeFormatted = invDate.toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    })
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(5.0 * scale)
+    doc.setTextColor(226, 232, 240)
+    doc.text(`Date: ${dateFormatted}`, rightX, topY + 12.5 * scale, { align: 'right' })
+    doc.text(`Time: ${timeFormatted}`, rightX, topY + 15.5 * scale, { align: 'right' })
+  }
+
+  // Render Customer Box function
+  const renderCustomerBox = (topY) => {
+    doc.setFillColor(248, 250, 252)
+    doc.setDrawColor(203, 213, 225)
+    doc.roundedRect(marginX, topY, usableWidth, customerBoxHeight, 1.5, 1.5, 'FD')
+
+    const custSplitX = marginX + usableWidth * 0.55
+    doc.setDrawColor(226, 232, 240)
+    doc.line(custSplitX, topY + 1.2, custSplitX, topY + customerBoxHeight - 1.2)
+
+    doc.setTextColor(100, 116, 139)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(5.4 * scale)
+    doc.text('BILL TO CUSTOMER', marginX + 3, topY + 3.8 * scale)
+
+    doc.setTextColor(15, 23, 42)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(6.8 * scale)
+    doc.text(invoice.customerName || 'Walk-in Customer', marginX + 3, topY + 7.5 * scale, {
+      maxWidth: custSplitX - marginX - 4,
+    })
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(5.4 * scale)
+    doc.setTextColor(71, 85, 105)
+    doc.text(`+91 ${invoice.mobileNumber || 'N/A'}`, marginX + 3, topY + 11.2 * scale)
+
+    // Summary Column
+    doc.setTextColor(100, 116, 139)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(5.4 * scale)
+    doc.text('INVOICE SUMMARY', custSplitX + 3, topY + 3.8 * scale)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(5.4 * scale)
+    doc.setTextColor(71, 85, 105)
+    doc.text(
+      `Items: ${invoice.totalItems || items.length}  |  Qty: ${invoice.totalQuantity || 0} Rolls`,
+      custSplitX + 3,
+      topY + 7.5 * scale
+    )
+    doc.text(
+      `Billed By: ${billerDisplayName}`,
+      custSplitX + 3,
+      topY + 11.2 * scale,
+      { maxWidth: usableWidth * 0.45 - 6 }
+    )
+  }
+
+  // Render Table Header function
+  const thH = Math.round(6.5 * (scale < 0.85 ? 0.9 : 1.0))
+  const renderTableHeader = (currentY) => {
+    doc.setFillColor(241, 245, 249)
+    doc.rect(marginX, currentY, usableWidth, thH, 'F')
+
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(tableFontSize)
+    doc.setTextColor(15, 23, 42)
+    const thTextY = currentY + thH * 0.68
+
+    doc.text('Sr', colX.sr, thTextY)
+    doc.text('Catalogue', colX.cat, thTextY)
+    doc.text('Pattern', colX.pat, thTextY)
+    doc.text('Qty', colX.qty, thTextY)
+    doc.text('Rate', colX.rate, thTextY)
+    doc.text('Amount', colX.amt, thTextY, { align: 'right' })
+
+    // Header border
+    doc.setDrawColor(203, 213, 225)
+    doc.setLineWidth(0.3)
+    doc.line(marginX, currentY + thH, marginX + usableWidth, currentY + thH)
+  }
+
+  // Render Footer (Signatory + Terms & Conditions)
+  const renderFooter = (summaryBoxBottomY) => {
+    // 1. Signatory Section
+    const sigY = summaryBoxBottomY + 3.5
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7.2 * scale)
+    doc.setTextColor(15, 23, 42)
+    doc.text('For NH Wallpaper', pageWidth - marginX - 2.5, sigY + 2.5 * scale, { align: 'right' })
+
+    if (signatureDataUrl) {
+      const sigImgW = 28 * scale
+      const sigImgH = 11 * scale
+      doc.addImage(
+        signatureDataUrl,
+        'PNG',
+        pageWidth - marginX - sigImgW - 1,
+        sigY + 3.5 * scale,
+        sigImgW,
+        sigImgH
+      )
+    }
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(5.8 * scale)
+    doc.setTextColor(100, 116, 139)
+    doc.text('Authorised Signatory', pageWidth - marginX - 2.5, sigY + (signatureDataUrl ? 15.5 : 7.5) * scale, { align: 'right' })
+
+    // 2. Terms & Conditions at bottom
+    const bottomTermsY = pageHeight - 21
+    doc.setDrawColor(203, 213, 225)
+    doc.setLineWidth(0.25)
+    doc.line(marginX, bottomTermsY - 1.5, pageWidth - marginX, bottomTermsY - 1.5)
+
+    doc.setTextColor(15, 23, 42)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(5.8 * scale)
+    doc.text('Terms & Conditions :', marginX, bottomTermsY + 1.5 * scale)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(4.8 * scale)
+    doc.setTextColor(71, 85, 105)
+    const termGap = 2.8
+    doc.text('•  Subject to Mumbai Jurisdiction.', marginX, bottomTermsY + termGap + 0.5)
+    doc.text('•  No complaint will be entertained after acceptance of delivery.', marginX, bottomTermsY + termGap * 2 + 0.5)
+    doc.text('•  Goods once sold will not be taken back or exchanged.', marginX, bottomTermsY + termGap * 3 + 0.5)
+    doc.text('•  Our responsibility ceses after delivery of goods to carriers.', marginX, bottomTermsY + termGap * 4 + 0.5)
+
+    doc.setFontSize(5.2 * scale)
+    doc.setTextColor(100, 116, 139)
+    doc.setFont('helvetica', 'bold')
+    doc.text('Thank you! — NH Wallpaper', pageWidth - marginX, bottomTermsY + termGap * 4 + 0.5, { align: 'right' })
+  }
+
+  // --- Dynamic Layout Execution ---
+  // Page 1 Setup
+  renderHeader(1, 1)
+
+  let currentY = 3.5 + headerHeight + 2.5
+  renderCustomerBox(currentY)
+
+  currentY += customerBoxHeight + 2.5
+  let pageTableStartY = currentY
+  renderTableHeader(currentY)
+  currentY += thH
+
+  // Calculate needed space for summary & footer
   const showDiscount = invoice.discountAmount && invoice.discountAmount > 0
   const showGst = invoice.taxRate && invoice.taxRate > 0
-
-  let numSummaryLines = 3 // Subtotal + Final + Payment Status
+  let numSummaryLines = 3
   if (showDiscount) numSummaryLines++
   if (showGst) numSummaryLines++
 
-  const summaryLineH = scale < 0.8 ? 4.2 : 5.0
-  const summaryBoxHeight = numSummaryLines * summaryLineH + 5
+  const summaryLineH = 4.8 * scale
+  const summaryBoxHeight = numSummaryLines * summaryLineH + 5.5
+  const footerNeededSpace = summaryBoxHeight + 35 // Summary + Signature + Terms (approx 65mm)
+  const maxTableYOnLastPage = pageHeight - footerNeededSpace - 8
+  const maxTableYOnContinuedPage = pageHeight - 16 // More space when continuing onto next page
 
-  // Background and border for summary box
+  let currentPage = 1
+
+  items.forEach((item, index) => {
+    // Check if line wraps in pattern or catalogue
+    const isCustom = Boolean(item.isCustom || !item.catalogueId || item.catalogueSlug === 'CUSTOM')
+    const catLabel = isCustom
+      ? (item.catalogueName || 'Custom Item')
+      : formatCatalogueLabel(item.catalogueName || item.catalogueSlug)
+    const patternStr = String(item.patternNumber || '—')
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(tableFontSize)
+    const patLines = doc.splitTextToSize(patternStr, colX.patW)
+    const catLines = doc.splitTextToSize(catLabel, colX.catW)
+    const numLines = Math.max(1, patLines.length, catLines.length)
+    const rowH = Math.max(baseRowH, numLines * 3.8 + 2.5)
+
+    // Check pagination requirement
+    const isLastItem = index === items.length - 1
+    const allowedLimit = isLastItem ? maxTableYOnLastPage : maxTableYOnContinuedPage
+
+    if (currentY + rowH > allowedLimit) {
+      // Close current page table grid box
+      doc.setDrawColor(203, 213, 225)
+      doc.setLineWidth(0.35)
+      doc.rect(marginX, pageTableStartY, usableWidth, currentY - pageTableStartY)
+      verticalLines.forEach((vx) => {
+        doc.line(vx, pageTableStartY, vx, currentY)
+      })
+
+      // Add page continuation note
+      doc.setFont('helvetica', 'italic')
+      doc.setFontSize(5.0)
+      doc.setTextColor(148, 163, 184)
+      doc.text('(Continued on next page...)', pageWidth - marginX, currentY + 4, { align: 'right' })
+
+      // Start New Page
+      doc.addPage([pageWidth, pageHeight], 'portrait')
+      currentPage++
+
+      // Render simplified header on page 2
+      renderHeader(currentPage, 2)
+      currentY = 3.5 + headerHeight + 4
+      pageTableStartY = currentY
+      renderTableHeader(currentY)
+      currentY += thH
+    }
+
+    // Draw row background
+    const isEven = index % 2 === 0
+    if (isEven) {
+      doc.setFillColor(250, 250, 250)
+      doc.rect(marginX, currentY, usableWidth, rowH, 'F')
+    }
+
+    // Text rendering with vertical centering
+    const textBaseY = currentY + (rowH > baseRowH ? 3.8 : rowH * 0.68)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(tableFontSize)
+    doc.setTextColor(71, 85, 105)
+    doc.text(String(index + 1), colX.sr, textBaseY)
+
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(15, 23, 42)
+    doc.text(catLines, colX.cat, textBaseY)
+
+    // Pattern Number cleanly wrapped without touching adjacent columns
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(30, 41, 59)
+    doc.text(patLines, colX.pat, textBaseY)
+
+    doc.setFont('helvetica', 'normal')
+    doc.setTextColor(71, 85, 105)
+    doc.text(String(item.quantity), colX.qty, textBaseY)
+    doc.text(formatNumberPdf(item.rate), colX.rate, textBaseY)
+
+    doc.setFont('helvetica', 'bold')
+    doc.setTextColor(15, 23, 42)
+    doc.text(formatNumberPdf(item.subtotal), colX.amt, textBaseY, { align: 'right' })
+
+    // Row divider
+    doc.setDrawColor(203, 213, 225)
+    doc.setLineWidth(0.2)
+    doc.line(marginX, currentY + rowH, pageWidth - marginX, currentY + rowH)
+
+    currentY += rowH
+  })
+
+  // Close Table Box
+  const tableBottomY = currentY
+  doc.setDrawColor(203, 213, 225)
+  doc.setLineWidth(0.35)
+  doc.rect(marginX, pageTableStartY, usableWidth, tableBottomY - pageTableStartY)
+  verticalLines.forEach((vx) => {
+    doc.line(vx, pageTableStartY, vx, tableBottomY)
+  })
+
+  // Check if summary box fits on current page
+  if (currentY + summaryBoxHeight + 35 > pageHeight) {
+    doc.addPage([pageWidth, pageHeight], 'portrait')
+    renderHeader(++currentPage, currentPage)
+    currentY = 3.5 + headerHeight + 5
+  } else {
+    currentY += 3.5
+  }
+
+  // --- Render Totals & Summary Box ---
+  const summaryBoxWidth = Math.round(52 * scale)
+  const summaryBoxX = pageWidth - marginX - summaryBoxWidth
+
   doc.setFillColor(248, 250, 252)
   doc.setDrawColor(203, 213, 225)
   doc.roundedRect(summaryBoxX, currentY, summaryBoxWidth, summaryBoxHeight, 2, 2, 'FD')
@@ -420,7 +540,7 @@ const generateInvoicePdfDoc = async (invoice) => {
     align: 'right',
   })
 
-  // Prominent Payment Status Line at bottom of summary box
+  // Payment Status Line
   boxLineY += summaryLineH * 0.95
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(6.8 * scale)
@@ -436,15 +556,13 @@ const generateInvoicePdfDoc = async (invoice) => {
     doc.text(`PAID${payModeText}`, summaryBoxX + summaryBoxWidth - 2.5, boxLineY, { align: 'right' })
   }
 
-  // Payment Status Stamp (Compact, well-spaced on the left side of Summary Box without overlap)
-  const maxStampW = summaryBoxX - marginX - 6
-  const stampW = Math.min(26 * scale, maxStampW)
+  // Payment Stamp on the left
+  const stampW = Math.min(26 * scale, summaryBoxX - marginX - 6)
   const stampH = 9.5 * scale
   const stampX = marginX + 3
   const stampY = currentY + 1.5
 
   if (isUnpaid) {
-    // UNPAID Stamp Box
     doc.setFillColor(254, 242, 242)
     doc.setDrawColor(239, 68, 68)
     doc.setLineWidth(0.5)
@@ -458,7 +576,6 @@ const generateInvoicePdfDoc = async (invoice) => {
     doc.setFontSize(4.4 * scale)
     doc.text('PAYMENT PENDING', stampX + stampW / 2, stampY + 7.5 * scale, { align: 'center' })
   } else {
-    // PAID Stamp Box
     doc.setFillColor(240, 253, 244)
     doc.setDrawColor(34, 197, 94)
     doc.setLineWidth(0.5)
@@ -473,62 +590,14 @@ const generateInvoicePdfDoc = async (invoice) => {
     doc.text('AMOUNT RECEIVED', stampX + stampW / 2, stampY + 7.5 * scale, { align: 'center' })
   }
 
-  // Signatory
-  const sigY = currentY + summaryBoxHeight + 1.5
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.2 * scale)
-  doc.setTextColor(15, 23, 42)
-  doc.text('For NH Wallpaper', pageWidth - marginX - 2.5, sigY + 2.5 * scale, { align: 'right' })
-
-  if (signatureDataUrl) {
-    const sigImgW = 28 * scale
-    const sigImgH = 11 * scale
-    doc.addImage(
-      signatureDataUrl,
-      'PNG',
-      pageWidth - marginX - sigImgW - 1,
-      sigY + 3.5 * scale,
-      sigImgW,
-      sigImgH
-    )
-  }
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(5.8 * scale)
-  doc.setTextColor(100, 116, 139)
-  doc.text('Authorised Signatory', pageWidth - marginX - 2.5, sigY + (signatureDataUrl ? 15.5 : 7.5) * scale, { align: 'right' })
-
-  // 5. Terms & Conditions (Strictly at bottom of single 4x10 page)
-  const bottomTermsY = pageHeight - (scale < 0.8 ? 16 : 20)
-
-  doc.setDrawColor(203, 213, 225)
-  doc.setLineWidth(0.25)
-  doc.line(marginX, bottomTermsY - 1.5, pageWidth - marginX, bottomTermsY - 1.5)
-
-  doc.setTextColor(15, 23, 42)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(5.8 * scale)
-  doc.text('Terms & Conditions :', marginX, bottomTermsY + 1.5 * scale)
-
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(4.8 * scale)
-  doc.setTextColor(71, 85, 105)
-  const termGap = scale < 0.8 ? 2.5 : 3.0
-  doc.text('•  Subject to Mumbai Jurisdiction.', marginX, bottomTermsY + termGap + 0.5)
-  doc.text('•  No complaint will be entertained after acceptance of delivery.', marginX, bottomTermsY + termGap * 2 + 0.5)
-  doc.text('•  Goods once sold will not be taken back or exchanged.', marginX, bottomTermsY + termGap * 3 + 0.5)
-  doc.text('•  Our responsibility ceses after delivery of goods to carriers.', marginX, bottomTermsY + termGap * 4 + 0.5)
-
-  doc.setFontSize(5.2 * scale)
-  doc.setTextColor(100, 116, 139)
-  doc.setFont('helvetica', 'bold')
-  doc.text('Thank you! — NH Wallpaper', pageWidth - marginX, bottomTermsY + termGap * 4 + 0.5, { align: 'right' })
+  // Render Footer below summary box
+  renderFooter(currentY + summaryBoxHeight)
 
   return doc
 }
 
 /**
- * 1. PDF DOWNLOAD: 4 x 10 Inches Auto-Fitting Single Page Engine
+ * 2. PDF DOWNLOAD: 4 x 10 Inches Dynamic Multi-Page Engine
  */
 export const downloadInvoicePdf = async (invoice) => {
   if (!invoice) return
@@ -538,8 +607,7 @@ export const downloadInvoicePdf = async (invoice) => {
 }
 
 /**
- * 2. BROWSER PRINT / THERMAL PRINTER: 4 x 10 Inches Dynamic Adaptive Engine
- * Direct browser print dialog via hidden iframe without downloading
+ * 3. BROWSER PRINT / THERMAL PRINTER: 4 x 10 Inches Dynamic Adaptive Engine
  */
 export const printInvoiceDocument = async (invoice) => {
   if (!invoice) return

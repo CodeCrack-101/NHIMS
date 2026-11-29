@@ -134,7 +134,7 @@ router.post('/users', async (req, res, next) => {
       throw new AppError('A user with this email address already exists.', 409)
     }
 
-    const passwordHash = await hashPassword(password)
+    const passwordHash = await hashPassword(password.trim())
     const user = await User.create({
       fullName: fullName.trim(),
       email: normalizedEmail,

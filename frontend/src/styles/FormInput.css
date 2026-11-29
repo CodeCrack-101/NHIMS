@@ -29,15 +29,23 @@
 }
 
 .form-input {
+  flex: 1;
   width: 100%;
+  min-width: 0;
   height: 44px;
   padding: 0 14px;
-  font-size: 14px;
-  color: var(--text-primary);
+  font-size: 15px;
+  color: #0f172a;
   background: transparent;
   border: none;
   outline: none;
   border-radius: var(--radius-input);
+  box-sizing: border-box;
+  -webkit-appearance: none;
+}
+
+.form-input:focus {
+  outline: none;
 }
 
 .form-input::placeholder {
@@ -49,11 +57,14 @@
   align-items: center;
   justify-content: center;
   height: 44px;
-  padding: 0 12px;
+  padding: 0 14px;
   background: none;
   border: none;
   color: var(--text-muted);
   cursor: pointer;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .password-toggle-btn:hover {

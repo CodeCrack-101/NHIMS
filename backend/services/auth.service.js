@@ -33,11 +33,12 @@ const getClientMeta = (req) => ({
 })
 
 export const initiateLogin = async ({ email, password, req }) => {
-  const normalizedEmail = email.trim().toLowerCase()
+  const normalizedEmail = (email || '').trim().toLowerCase()
+  const cleanPassword = typeof password === 'string' ? password.trim() : ''
   const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash')
 
   // Always run Argon2id verification to prevent timing-based user enumeration
-  const isPasswordValid = await verifyPassword(user?.passwordHash, password)
+  const isPasswordValid = await verifyPassword(user?.passwordHash, cleanPassword)
 
   if (!user) {
     await recordAuditLog({
