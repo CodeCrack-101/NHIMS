@@ -639,6 +639,16 @@
   gap: 12px;
 }
 
+.billing-payment-grid {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: flex-start;
+}
+
 .discount-type-field,
 .discount-val-field {
   display: flex;
@@ -963,6 +973,49 @@
   .billing-table-wrapper {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .billing-bottom-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px;
+  }
+
+  .discount-controls-row {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  .billing-payment-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  .billing-items-table {
+    min-width: 650px;
+  }
+
+  .billing-meta-pills {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .billing-meta-pill {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+
+  .billing-main-card {
+    padding: 14px 12px !important;
+  }
+
+  .billing-submit-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .billing-submit-actions button {
+    width: 100%;
   }
 
   .billing-products-table {

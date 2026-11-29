@@ -1577,7 +1577,7 @@ export function Billing() {
         noValidate
       >
         {/* TOP: Customer Name | Mobile Number | Billed By (Employee) */}
-        <div className="billing-customer-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+        <div className="billing-customer-grid">
           <div className="billing-field">
             <label htmlFor="billing-customer-name">
               Customer Name <span className="req-star">*</span>
@@ -2127,18 +2127,9 @@ export function Billing() {
               </p>
             )}
 
-            {/* GST, Payment Method & Payment Status in a single aligned row */}
+            {/* GST, Payment Method & Payment Status in responsive row */}
             <div
-              className="gst-configuration-row"
-              style={{
-                marginTop: '16px',
-                paddingTop: '14px',
-                borderTop: '1px solid #f1f5f9',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                gap: '12px',
-                alignItems: 'flex-start',
-              }}
+              className="gst-configuration-row billing-payment-grid"
             >
               <div className="discount-type-field" style={{ minWidth: 0 }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>

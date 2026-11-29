@@ -645,8 +645,49 @@
 }
 
 @media (max-width: 900px) {
+  .gst-topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .gst-topbar-meta {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .gst-topbar-pill {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+
   .gst-parties-grid,
   .gst-bottom-grid {
     grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .gst-main-card {
+    padding: 14px 12px !important;
+  }
+
+  .gst-table {
+    min-width: 650px;
+  }
+
+  .gst-submit-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .gst-submit-actions button {
+    width: 100%;
+  }
+
+  .gst-modal-card {
+    width: 95vw !important;
+    max-height: 92vh !important;
+    padding: 14px !important;
   }
 }
