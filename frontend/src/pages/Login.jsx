@@ -6,6 +6,7 @@ import { LoadingButton } from '../components/LoadingButton.jsx'
 import { AlertBanner } from '../components/AlertBanner.jsx'
 import { authService } from '../services/api.js'
 import { useToast } from '../context/ToastContext.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import '../styles/Login.css'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -14,6 +15,7 @@ export function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const { showToast } = useToast()
+  const { setUser } = useAuth()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -55,7 +57,7 @@ export function Login() {
     try {
       const response = await authService.login({
         email: email.trim().toLowerCase(),
-        password,
+        password: password.trim(),
       })
 
       const challengeData = response.data?.data
@@ -65,13 +67,13 @@ export function Login() {
           localStorage.setItem('__crm_sid_token', challengeData.sessionToken)
         }
         localStorage.setItem('__crm_user', JSON.stringify(challengeData.user))
+        setUser(challengeData.user)
         showToast({
           type: 'success',
           title: 'Welcome Back!',
           message: `Logged in as ${challengeData.user.fullName}.`,
         })
         navigate('/dashboard', { replace: true })
-        window.location.reload()
         return
       }
 

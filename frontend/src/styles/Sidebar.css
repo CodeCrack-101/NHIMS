@@ -76,15 +76,41 @@
   border-bottom: 1px solid #f1f5f9;
 }
 
+.sidebar-brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+}
+
 .dimage{
   width: 45px;
   height: 45px;
+  flex-shrink: 0;
 }
 
 .sidebar-brand-title {
   font-size: 15px;
   font-weight: 700;
   color: #0f172a;
+  line-height: 1.2;
+}
+
+.sidebar-user-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: #0369a1;
+  background: #e0f2fe;
+  padding: 2px 7px;
+  border-radius: 12px;
+  max-width: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .sidebar-nav {

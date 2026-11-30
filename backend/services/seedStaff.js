@@ -8,7 +8,7 @@ export const seedStaffUsers = async () => {
     { fullName: 'Shifa', email: 'nhshifa@gmail.com', pass: 'shifa@8879' },
     { fullName: 'Pooja', email: 'nhpooja@gmail.com', pass: 'pooja@8879' },
     { fullName: 'Sabira', email: 'nhsabira@gmail.com', pass: 'sabira@8879' },
-    { fullName: 'Sapna', email: 'nhsapna@gmail.com', pass: 'pooja@8879' },
+    { fullName: 'Sapna', email: 'nhsapna@gmail.com', pass: 'sapna@8879' },
   ]
 
   for (const s of staffMembers) {
@@ -30,6 +30,8 @@ export const seedStaffUsers = async () => {
       existing.role = ROLES.EMPLOYEE
       existing.status = 'active'
       existing.emailVerified = true
+      existing.failedLoginAttempts = 0
+      existing.lockUntil = null
       await existing.save()
       console.log(`[Seed] Updated staff user: ${s.email}`)
     }

@@ -584,7 +584,12 @@ export function Dashboard() {
         </button>
         <span className="mobile-brand-title">
           <img src="/Logo.png" alt="Logo" className="mobile-brand-logo" />
-          NH Wallpaper
+          <span>NH Wallpaper</span>
+          {user?.fullName && (
+            <span className="mobile-user-badge">
+              {user.fullName}
+            </span>
+          )}
         </span>
         <div style={{ width: '24px' }}></div>
       </div>

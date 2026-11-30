@@ -44,7 +44,14 @@ export function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }) {
           <div className="sidebar-logo-icon">
             <img src="/Logo.png" className="dimage" alt="" />
           </div>
-          <span className="sidebar-brand-title">NH Wallpaper</span>
+          <div className="sidebar-brand-text">
+            <span className="sidebar-brand-title">NH Wallpaper</span>
+            {user?.fullName && (
+              <span className="sidebar-user-badge" title={user.fullName}>
+                👤 {user.fullName}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             className="sidebar-mobile-close"
