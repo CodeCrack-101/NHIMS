@@ -183,6 +183,11 @@ router.patch('/users/:id', async (req, res, next) => {
     if (password && password.trim().length >= 6) {
       user.passwordHash = await hashPassword(password.trim())
       user.passwordChangedAt = new Date()
+      user.failedLoginAttempts = 0
+      user.lockUntil = null
+      if (user.status === 'locked') {
+        user.status = 'active'
+      }
     }
 
     await user.save()

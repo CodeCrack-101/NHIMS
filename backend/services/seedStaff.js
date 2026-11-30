@@ -13,8 +13,8 @@ export const seedStaffUsers = async () => {
 
   for (const s of staffMembers) {
     const existing = await User.findOne({ email: s.email })
-    const passwordHash = await hashPassword(s.pass)
     if (!existing) {
+      const passwordHash = await hashPassword(s.pass)
       await User.create({
         fullName: s.fullName,
         email: s.email,
@@ -22,18 +22,23 @@ export const seedStaffUsers = async () => {
         role: ROLES.EMPLOYEE,
         status: 'active',
         emailVerified: true,
+        failedLoginAttempts: 0,
+        lockUntil: null,
       })
       console.log(`[Seed] Created staff user: ${s.email}`)
     } else {
       existing.fullName = s.fullName
-      existing.passwordHash = passwordHash
       existing.role = ROLES.EMPLOYEE
       existing.status = 'active'
       existing.emailVerified = true
       existing.failedLoginAttempts = 0
       existing.lockUntil = null
+      // Only set initial password if user doesn't have one; do not overwrite if user or admin updated it
+      if (!existing.passwordHash) {
+        existing.passwordHash = await hashPassword(s.pass)
+      }
       await existing.save()
-      console.log(`[Seed] Updated staff user: ${s.email}`)
+      console.log(`[Seed] Staff user active: ${s.email}`)
     }
   }
 }

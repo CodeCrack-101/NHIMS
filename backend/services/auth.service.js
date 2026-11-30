@@ -163,6 +163,8 @@ export const initiateLogin = async ({ email, password, req }) => {
     })
 
     user.lastLoginAt = new Date()
+    user.failedLoginAttempts = 0
+    user.lockUntil = null
     await user.save()
 
     return {
