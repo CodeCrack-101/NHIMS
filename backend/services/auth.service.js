@@ -565,7 +565,7 @@ export const completePasswordReset = async ({ email, token, newPassword, req }) 
   challenge.status = 'VERIFIED'
   await challenge.save()
 
-  user.passwordHash = await hashPassword(newPassword)
+  user.passwordHash = await hashPassword(newPassword.trim())
   user.passwordChangedAt = new Date()
   user.failedLoginAttempts = 0
   user.lockUntil = null

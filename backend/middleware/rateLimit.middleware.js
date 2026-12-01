@@ -1,9 +1,10 @@
 import rateLimit from 'express-rate-limit'
 
-const createLimiter = ({ windowMs, max, message, code }) =>
+const createLimiter = ({ windowMs, max, message, code, skipSuccessfulRequests = false }) =>
   rateLimit({
     windowMs,
     max,
+    skipSuccessfulRequests,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (_req, res) => {
@@ -17,9 +18,10 @@ const createLimiter = ({ windowMs, max, message, code }) =>
 
 export const loginRateLimiter = createLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10,
+  max: 25,
+  skipSuccessfulRequests: true, // Successful logins never get rate-limited (safe for shared office Wi-Fi & repeated logins)
   code: 'RATE_LIMIT_LOGIN',
-  message: 'Too many login attempts from this IP. Please wait 15 minutes before trying again.',
+  message: 'Too many failed login attempts from this IP. Please wait 15 minutes before trying again.',
 })
 
 export const otpVerifyRateLimiter = createLimiter({

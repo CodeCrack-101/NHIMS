@@ -176,15 +176,24 @@ router.patch('/users/:id', async (req, res, next) => {
     if (fullName) user.fullName = fullName.trim()
     if (status && ['active', 'inactive', 'locked'].includes(status)) {
       user.status = status
+      if (status === 'active') {
+        user.failedLoginAttempts = 0
+        user.lockUntil = null
+      }
     }
     if (role && [ROLES.EMPLOYEE, ROLES.MANAGER].includes(role)) {
       user.role = role
     }
-    if (password && password.trim().length >= 6) {
-      user.passwordHash = await hashPassword(password.trim())
+    if (password !== undefined && password !== null && String(password).length > 0) {
+      const cleanPassword = String(password).trim()
+      if (cleanPassword.length < 6) {
+        throw new AppError('Password must be at least 6 characters long.', 400, 'VALIDATION_ERROR')
+      }
+      user.passwordHash = await hashPassword(cleanPassword)
       user.passwordChangedAt = new Date()
       user.failedLoginAttempts = 0
       user.lockUntil = null
+      user.emailVerified = true
       if (user.status === 'locked') {
         user.status = 'active'
       }

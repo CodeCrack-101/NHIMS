@@ -1,5 +1,3 @@
-import mongoose from 'mongoose'
-import { env } from '../config/env.js'
 import { User, ROLES } from '../models/User.js'
 import { hashPassword } from './crypto.service.js'
 
@@ -12,12 +10,15 @@ export const seedStaffUsers = async () => {
   ]
 
   for (const s of staffMembers) {
-    const existing = await User.findOne({ email: s.email })
+    const normalizedEmail = s.email.trim().toLowerCase()
+    // Explicitly select passwordHash (schema has select: false) so we never mistake an existing hash for missing
+    const existing = await User.findOne({ email: normalizedEmail }).select('+passwordHash')
+
     if (!existing) {
       const passwordHash = await hashPassword(s.pass)
       await User.create({
         fullName: s.fullName,
-        email: s.email,
+        email: normalizedEmail,
         passwordHash,
         role: ROLES.EMPLOYEE,
         status: 'active',
@@ -25,20 +26,15 @@ export const seedStaffUsers = async () => {
         failedLoginAttempts: 0,
         lockUntil: null,
       })
-      console.log(`[Seed] Created staff user: ${s.email}`)
-    } else {
-      existing.fullName = s.fullName
-      existing.role = ROLES.EMPLOYEE
-      existing.status = 'active'
+      console.log(`[Seed] Created staff user: ${normalizedEmail}`)
+    } else if (!existing.passwordHash) {
+      // Only repair if passwordHash is genuinely missing in DB; never overwrite an admin/user-updated password
+      existing.passwordHash = await hashPassword(s.pass)
       existing.emailVerified = true
-      existing.failedLoginAttempts = 0
-      existing.lockUntil = null
-      // Only set initial password if user doesn't have one; do not overwrite if user or admin updated it
-      if (!existing.passwordHash) {
-        existing.passwordHash = await hashPassword(s.pass)
-      }
       await existing.save()
-      console.log(`[Seed] Staff user active: ${s.email}`)
+      console.log(`[Seed] Repaired missing password for staff user: ${normalizedEmail}`)
+    } else {
+      console.log(`[Seed] Staff user exists (preserving saved password & status): ${normalizedEmail}`)
     }
   }
 }
