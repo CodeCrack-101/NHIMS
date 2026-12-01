@@ -6,25 +6,31 @@ const router = Router()
 
 /**
  * @route   GET /api/public/stock/search
- * @desc    Search public stock by pattern number or catalogue name
+ * @desc    Search public stock by pattern number, catalogue, and stock status with pagination
  * @access  Public (No credentials/tokens required)
  */
 router.get('/search', async (req, res, next) => {
   try {
-    const { q, catalogueId, page = 1, limit = 40 } = req.query
+    const { q, catalogueId, stockStatus, page = 1, limit = 48 } = req.query
     const filter = {}
 
     if (catalogueId) {
       filter.catalogueId = catalogueId
     }
 
+    if (stockStatus === 'in_stock') {
+      filter.quantity = { $gt: 0 }
+    } else if (stockStatus === 'out_of_stock') {
+      filter.quantity = 0
+    }
+
     if (q && typeof q === 'string' && q.trim()) {
-      const sanitized = q.trim()
-      filter.patternNumber = { $regex: sanitized, $options: 'i' }
+      const escaped = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filter.patternNumber = { $regex: escaped, $options: 'i' }
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1)
-    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 40))
+    const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 48))
     const skip = (pageNum - 1) * limitNum
 
     const [items, total] = await Promise.all([
