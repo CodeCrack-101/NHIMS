@@ -2354,27 +2354,6 @@ export function Billing() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
               <h2 className="invoice-history-title">Invoice History</h2>
-              <button
-                type="button"
-                className="btn-open-pending-sidebar"
-                onClick={() => {
-                  loadPendingSummary()
-                  setShowPendingSidebar(true)
-                }}
-                title="View all customers with pending amounts"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="12" />
-                  <line x1="12" y1="16" x2="12.01" y2="16" />
-                </svg>
-                <span>Pending Amounts</span>
-                {pendingSummary.totalPendingCustomers > 0 && (
-                  <span className="pending-badge-count">
-                    {pendingSummary.totalPendingCustomers}
-                  </span>
-                )}
-              </button>
             </div>
             <p className="invoice-history-subtitle">
               Search, view, print, or download previously generated customer bills
