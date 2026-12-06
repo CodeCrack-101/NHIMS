@@ -1708,7 +1708,7 @@ export function Billing() {
                     borderRadius: '999px',
                   }}
                 >
-                  🔒 Locked
+                  Locked
                 </span>
               </div>
             ) : showAddBiller ? (

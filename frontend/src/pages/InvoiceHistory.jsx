@@ -207,7 +207,7 @@ export function InvoiceHistory() {
           billerName: selectedBiller !== 'ALL' ? selectedBiller : undefined,
           minPrice: minPrice !== '' ? minPrice : undefined,
           maxPrice: maxPrice !== '' ? maxPrice : undefined,
-          limit: 200,
+          limit: 5000,
         }
         const res = await billingService.searchInvoices(params)
         setInvoices(res.data?.data?.invoices || [])
