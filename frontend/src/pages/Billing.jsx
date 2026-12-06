@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { billingService } from '../services/billingService.js'
 import { formatCatalogueLabel } from '../services/catalogueService.js'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { useDownloadProgress, ProgressButton } from '../context/DownloadProgressContext.jsx'
 import { LottieIcon } from '../components/LottieIcon.jsx'
@@ -360,9 +361,22 @@ function SearchableSelect({
   )
 }
 
+const resolveEmployeeBillerName = (user) => {
+  const raw = String(user?.fullName || '').trim()
+  if (!raw) return ''
+  const stripped = raw.replace(/^nh[\s._-]+/i, '').trim()
+  return stripped || raw
+}
+
 export function Billing() {
+  const { user } = useAuth()
   const { showToast } = useToast()
   const { trackDownload } = useDownloadProgress()
+  const isEmployee = user?.role === 'employee'
+  const lockedEmployeeBiller = useMemo(
+    () => (isEmployee ? resolveEmployeeBillerName(user) : ''),
+    [isEmployee, user]
+  )
 
   // Catalogues & per-catalogue pattern cache
   const [catalogues, setCatalogues] = useState([])
@@ -384,8 +398,18 @@ export function Billing() {
   const [customerName, setCustomerName] = useState('')
   const [mobileNumber, setMobileNumber] = useState('')
   const [billerName, setBillerName] = useState(() => {
+    if (isEmployee && lockedEmployeeBiller) return lockedEmployeeBiller
     return localStorage.getItem('nh_last_biller') || 'Pooja'
   })
+
+  // Keep employee biller strictly locked to their logged-in account name
+  useEffect(() => {
+    if (isEmployee && lockedEmployeeBiller) {
+      setBillerName(lockedEmployeeBiller)
+      setBillerDropdownOpen(false)
+      setShowAddBiller(false)
+    }
+  }, [isEmployee, lockedEmployeeBiller])
   const [billerOptions, setBillerOptions] = useState(() => {
     const saved = localStorage.getItem('nh_shop_billers')
     return saved ? JSON.parse(saved) : ['Pooja', 'Sabira', 'Shifa', 'Sapna']
@@ -618,7 +642,7 @@ export function Billing() {
       const res = await billingService.updateInvoice(editingInvoice._id, {
         customerName: editFormData.customerName.trim(),
         mobileNumber: cleanPhone,
-        billerName: editFormData.billerName.trim(),
+        billerName: (isEmployee ? lockedEmployeeBiller : editFormData.billerName).trim(),
         invoiceDate: editFormData.invoiceDate,
         paymentStatus: editFormData.paymentStatus,
         paymentMode: editFormData.paymentMode,
@@ -1372,11 +1396,13 @@ export function Billing() {
   }
 
   const handleSelectBiller = (val) => {
+    if (isEmployee) return
     setBillerName(val)
     localStorage.setItem('nh_last_biller', val)
   }
 
   const handleAddCustomBiller = () => {
+    if (isEmployee) return
     const trimmed = newBillerInput.trim()
     if (!trimmed) return
     if (!billerOptions.includes(trimmed)) {
@@ -1390,6 +1416,7 @@ export function Billing() {
   }
 
   const handleDeleteBiller = (billerToDelete, e) => {
+    if (isEmployee) return
     if (e) {
       e.preventDefault()
       e.stopPropagation()
@@ -1425,7 +1452,7 @@ export function Billing() {
       const payload = {
         customerName: customerName.trim(),
         mobileNumber: mobileNumber.trim(),
-        billerName: billerName.trim(),
+        billerName: (isEmployee ? lockedEmployeeBiller : billerName).trim(),
         invoiceDate,
         items: rows.map((r) => ({
           catalogueId: r.isCustom || r.catalogueId === 'CUSTOM' ? 'CUSTOM' : r.catalogueId,
@@ -1633,24 +1660,58 @@ export function Billing() {
               <label htmlFor="billing-employee-select">
                 Billed By (Employee) <span className="req-star">*</span>
               </label>
-              <button
-                type="button"
-                onClick={() => setShowAddBiller((prev) => !prev)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#2563eb',
-                  fontSize: '11px',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  padding: 0,
-                }}
-              >
-                {showAddBiller ? 'Cancel' : '+ Add Name'}
-              </button>
+              {!isEmployee && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddBiller((prev) => !prev)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#2563eb',
+                    fontSize: '11px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  {showAddBiller ? 'Cancel' : '+ Add Name'}
+                </button>
+              )}
             </div>
 
-            {showAddBiller ? (
+            {isEmployee ? (
+              <div
+                id="billing-employee-select"
+                className="billing-combo-control"
+                title="Locked to your logged-in employee account"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '9px 12px',
+                  backgroundColor: '#f8fafc',
+                  borderColor: '#cbd5e1',
+                  cursor: 'not-allowed',
+                  userSelect: 'none',
+                }}
+              >
+                <span style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  👤 {lockedEmployeeBiller || billerName}
+                </span>
+                <span
+                  style={{
+                    fontSize: '10.5px',
+                    fontWeight: '700',
+                    color: '#475569',
+                    backgroundColor: '#e2e8f0',
+                    padding: '2px 7px',
+                    borderRadius: '999px',
+                  }}
+                >
+                  🔒 Locked
+                </span>
+              </div>
+            ) : showAddBiller ? (
               <div style={{ display: 'flex', gap: '6px', marginTop: '2px' }}>
                 <input
                   type="text"
@@ -3281,8 +3342,15 @@ export function Billing() {
                     <input
                       type="text"
                       className="billing-text-input"
-                      value={editFormData.billerName}
-                      onChange={(e) => setEditFormData({ ...editFormData, billerName: e.target.value })}
+                      value={isEmployee ? (lockedEmployeeBiller || editFormData.billerName) : editFormData.billerName}
+                      onChange={(e) => {
+                        if (!isEmployee) {
+                          setEditFormData({ ...editFormData, billerName: e.target.value })
+                        }
+                      }}
+                      readOnly={isEmployee}
+                      disabled={isEmployee}
+                      style={isEmployee ? { backgroundColor: '#f1f5f9', cursor: 'not-allowed', color: '#475569' } : undefined}
                     />
                   </div>
                   <div className="discount-type-field">

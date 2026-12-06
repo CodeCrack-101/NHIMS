@@ -606,10 +606,14 @@ export const searchAndListInvoices = async ({
   maxPrice = '',
   billerName = '',
   paymentStatus = '',
+  createdByUserId = null,
   page = 1,
   limit = 50,
 }) => {
   const filter = {}
+  if (createdByUserId && mongoose.Types.ObjectId.isValid(createdByUserId)) {
+    filter.createdBy = new mongoose.Types.ObjectId(createdByUserId)
+  }
   const q = String(search || '').trim()
 
   if (q) {
@@ -721,14 +725,18 @@ export const searchAndListInvoices = async ({
   }
 }
 
-export const getDistinctBillers = async () => {
-  const billers = await Invoice.distinct('billerName', {
+export const getDistinctBillers = async (createdByUserId = null) => {
+  const query = {
     billerName: { $exists: true, $ne: '' },
-  })
+  }
+  if (createdByUserId && mongoose.Types.ObjectId.isValid(createdByUserId)) {
+    query.createdBy = new mongoose.Types.ObjectId(createdByUserId)
+  }
+  const billers = await Invoice.distinct('billerName', query)
   return billers.filter(Boolean).sort()
 }
 
-export const getInvoiceById = async (invoiceIdOrNumber) => {
+export const getInvoiceById = async (invoiceIdOrNumber, { createdByUserId = null } = {}) => {
   const raw = String(invoiceIdOrNumber || '').trim()
   let invoice = null
 
@@ -747,14 +755,44 @@ export const getInvoiceById = async (invoiceIdOrNumber) => {
     throw new AppError('Invoice record not found.', 404, 'INVOICE_NOT_FOUND')
   }
 
+  if (createdByUserId) {
+    const ownerId = String(invoice.createdBy?._id || invoice.createdBy || '')
+    if (ownerId !== String(createdByUserId)) {
+      throw new AppError(
+        'You do not have permission to access this invoice.',
+        403,
+        'FORBIDDEN_INVOICE'
+      )
+    }
+  }
+
   return invoice
 }
 
 
-export const updateInvoicePaymentStatus = async (invoiceId, paymentStatus, userId, req) => {
+export const updateInvoicePaymentStatus = async (
+  invoiceId,
+  paymentStatus,
+  userId,
+  req,
+  { createdByUserId = null } = {}
+) => {
   const normalized = String(paymentStatus).toUpperCase()
   if (!['PAID', 'UNPAID'].includes(normalized)) {
     throw new AppError('Invalid payment status. Must be PAID or UNPAID.', 400, 'INVALID_PAYMENT_STATUS')
+  }
+
+  const existing = await Invoice.findById(invoiceId)
+  if (!existing) {
+    throw new AppError('Invoice not found.', 404, 'INVOICE_NOT_FOUND')
+  }
+
+  if (createdByUserId && String(existing.createdBy || '') !== String(createdByUserId)) {
+    throw new AppError(
+      'You can only update payment status for invoices created by your account.',
+      403,
+      'FORBIDDEN_INVOICE'
+    )
   }
 
   const invoice = await Invoice.findByIdAndUpdate(
@@ -783,8 +821,12 @@ export const updateInvoicePaymentStatus = async (invoiceId, paymentStatus, userI
   return invoice
 }
 
-export const getPendingAmountSummary = async () => {
-  const pendingInvoices = await Invoice.find({ paymentStatus: 'UNPAID' })
+export const getPendingAmountSummary = async ({ createdByUserId = null } = {}) => {
+  const filter = { paymentStatus: 'UNPAID' }
+  if (createdByUserId && mongoose.Types.ObjectId.isValid(createdByUserId)) {
+    filter.createdBy = new mongoose.Types.ObjectId(createdByUserId)
+  }
+  const pendingInvoices = await Invoice.find(filter)
     .sort({ invoiceDate: -1 })
     .lean()
 
@@ -836,10 +878,23 @@ export const getPendingAmountSummary = async () => {
  * DELETE INVOICE & RESTORE STOCK
  * Deletes invoice and reverts all deducted rolls back to inventory with logs and SSE broadcasts.
  */
-export const deleteInvoiceAndRestoreStock = async (invoiceId, userId, req) => {
+export const deleteInvoiceAndRestoreStock = async (
+  invoiceId,
+  userId,
+  req,
+  { createdByUserId = null } = {}
+) => {
   const invoice = await Invoice.findById(invoiceId)
   if (!invoice) {
     throw new AppError('Invoice not found.', 404, 'INVOICE_NOT_FOUND')
+  }
+
+  if (createdByUserId && String(invoice.createdBy || '') !== String(createdByUserId)) {
+    throw new AppError(
+      'You can only delete invoices created by your account.',
+      403,
+      'FORBIDDEN_INVOICE'
+    )
   }
 
   const invoiceNumber = invoice.invoiceNumber
@@ -967,11 +1022,20 @@ export const updateInvoiceAndAdjustStock = async (
     items: newItemsReq = [],
   },
   userId,
-  req
+  req,
+  { createdByUserId = null, lockedBillerName = null } = {}
 ) => {
   const existingInvoice = await Invoice.findById(invoiceId)
   if (!existingInvoice) {
     throw new AppError('Invoice not found.', 404, 'INVOICE_NOT_FOUND')
+  }
+
+  if (createdByUserId && String(existingInvoice.createdBy || '') !== String(createdByUserId)) {
+    throw new AppError(
+      'You can only edit invoices created by your account.',
+      403,
+      'FORBIDDEN_INVOICE'
+    )
   }
 
   if (!newItemsReq || newItemsReq.length === 0) {
@@ -1164,7 +1228,9 @@ export const updateInvoiceAndAdjustStock = async (
     const updateData = {
       customerName: String(customerName || existingInvoice.customerName).trim(),
       mobileNumber: String(mobileNumber || existingInvoice.mobileNumber).trim(),
-      billerName: String(billerName || existingInvoice.billerName || '').trim(),
+      billerName: lockedBillerName
+        ? String(lockedBillerName).trim()
+        : String(billerName || existingInvoice.billerName || '').trim(),
       invoiceDate: parsedUpdateDate,
       paymentStatus: ['PAID', 'UNPAID'].includes(String(paymentStatus).toUpperCase())
         ? String(paymentStatus).toUpperCase()

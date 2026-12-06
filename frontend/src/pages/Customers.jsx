@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { customerService } from '../services/customerService.js'
 import { billingService } from '../services/billingService.js'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { useDownloadProgress, ProgressButton } from '../context/DownloadProgressContext.jsx'
 import {
@@ -16,8 +17,10 @@ import '../styles/Customers.css'
 export function Customers({ filterUnpaidOnly = false }) {
   const { mobileNumber: routeMobile } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { showToast } = useToast()
   const { trackDownload } = useDownloadProgress()
+  const isEmployee = user?.role === 'employee'
 
   // Customer List Filters & State
   const [customers, setCustomers] = useState([])
@@ -52,6 +55,7 @@ export function Customers({ filterUnpaidOnly = false }) {
         endDate: listEndDate,
         minAmount: minSpend,
         maxAmount: maxSpend,
+        ...(filterUnpaidOnly ? { unpaidOnly: 'true', limit: 200 } : {}),
       }
       const res = await customerService.getCustomers(params)
       setCustomers(res.data?.data?.customers || [])
@@ -64,7 +68,7 @@ export function Customers({ filterUnpaidOnly = false }) {
     } finally {
       setLoading(false)
     }
-  }, [search, sortOption, listStartDate, listEndDate, minSpend, maxSpend, showToast])
+  }, [search, sortOption, listStartDate, listEndDate, minSpend, maxSpend, filterUnpaidOnly, showToast])
 
   useEffect(() => {
     fetchCustomers()
@@ -108,7 +112,11 @@ export function Customers({ filterUnpaidOnly = false }) {
 
   const handleOpenCustomer = (c) => {
     setSelectedCustomer(c)
-    navigate(`/customers/${c.mobileNumber}`)
+    navigate(
+      filterUnpaidOnly
+        ? `/unpaid-users/${c.mobileNumber}`
+        : `/customers/${c.mobileNumber}`
+    )
   }
 
   const handleCloseModal = () => {
@@ -238,12 +246,14 @@ export function Customers({ filterUnpaidOnly = false }) {
           </h1>
           <p className="customers-subtitle">
             {filterUnpaidOnly
-              ? 'List of customers with pending or unpaid invoices and outstanding balance'
+              ? isEmployee
+                ? `Showing unpaid customers from bills created by your account (${user?.email || user?.fullName || 'Employee'})`
+                : 'List of customers with pending or unpaid invoices and outstanding balance'
               : 'Directory of all customers who have purchased and billed with NH Wallpaper'}
           </p>
         </div>
         <div className="customers-header-actions">
-          {filterUnpaidOnly && (
+          {filterUnpaidOnly && !isEmployee && (
             <button
               type="button"
               className="btn-secondary"
@@ -298,8 +308,8 @@ export function Customers({ filterUnpaidOnly = false }) {
               </span>
             </div>
             <div className="customer-stat-card">
-              <span className="customer-stat-label">Total Customer Count</span>
-              <span className="customer-stat-value">{customers.length}</span>
+              <span className="customer-stat-label">Total Rolls (Unpaid Users)</span>
+              <span className="customer-stat-value">{totals.totalRolls}</span>
             </div>
           </>
         ) : (
@@ -472,20 +482,23 @@ export function Customers({ filterUnpaidOnly = false }) {
                   All Clear! No Unpaid Users
                 </h3>
                 <p style={{ color: '#64748b', fontSize: '14px', marginBottom: '20px' }}>
-                  All {customers.length} registered customers currently have their invoices marked as
-                  Paid. When creating a bill or in Invoice History, you can mark any invoice as &ldquo;Unpaid&rdquo; to track outstanding dues here.
+                  {isEmployee
+                    ? 'You currently have no unpaid invoices under your account. Any bill you mark as "Unpaid" will appear here.'
+                    : 'All registered customers currently have their invoices marked as Paid. When creating a bill or in Invoice History, you can mark any invoice as "Unpaid" to track outstanding dues here.'}
                 </p>
                 <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                  {!isEmployee && (
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => navigate('/customers')}
+                    >
+                      View All Users
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="btn-primary"
-                    onClick={() => navigate('/customers')}
-                  >
-                    View All Users ({customers.length})
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary"
+                    className={isEmployee ? 'btn-primary' : 'btn-secondary'}
                     onClick={() => navigate('/billing')}
                   >
                     Go to Billing

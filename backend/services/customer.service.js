@@ -1,3 +1,4 @@
+import mongoose from 'mongoose'
 import { Invoice } from '../models/Invoice.js'
 import { AppError } from '../utils/AppError.js'
 
@@ -19,10 +20,16 @@ export const getCustomersSummary = async ({
   endDate,
   minAmount,
   maxAmount,
+  unpaidOnly = false,
+  createdByUserId = null,
   page = 1,
   limit = 50,
 } = {}) => {
   const matchStage = {}
+
+  if (createdByUserId && mongoose.Types.ObjectId.isValid(createdByUserId)) {
+    matchStage.createdBy = new mongoose.Types.ObjectId(createdByUserId)
+  }
 
   if (startDate || endDate) {
     matchStage.invoiceDate = {}
@@ -72,6 +79,18 @@ export const getCustomersSummary = async ({
       lastPurchaseDate: { $max: '$invoiceDate' },
     },
   })
+
+  // Filter unpaid customers only when requested
+  if (unpaidOnly === true || String(unpaidOnly).toLowerCase() === 'true') {
+    pipeline.push({
+      $match: {
+        $or: [
+          { unpaidAmount: { $gt: 0 } },
+          { unpaidInvoicesCount: { $gt: 0 } },
+        ],
+      },
+    })
+  }
 
   // Filter by search (name or mobile)
   if (search && search.trim()) {
@@ -165,6 +184,7 @@ export const getCustomerBills = async ({
   minAmount,
   maxAmount,
   sort = 'latest',
+  createdByUserId = null,
   page = 1,
   limit = 100,
 } = {}) => {
@@ -174,6 +194,16 @@ export const getCustomerBills = async ({
 
   const filter = {
     mobileNumber: String(mobileNumber).trim(),
+  }
+
+  const summaryMatch = {
+    mobileNumber: String(mobileNumber).trim(),
+  }
+
+  if (createdByUserId && mongoose.Types.ObjectId.isValid(createdByUserId)) {
+    const ownerObjectId = new mongoose.Types.ObjectId(createdByUserId)
+    filter.createdBy = ownerObjectId
+    summaryMatch.createdBy = ownerObjectId
   }
 
   if (startDate || endDate) {
@@ -231,7 +261,7 @@ export const getCustomerBills = async ({
       .lean(),
     Invoice.countDocuments(filter),
     Invoice.aggregate([
-      { $match: { mobileNumber: String(mobileNumber).trim() } },
+      { $match: summaryMatch },
       {
         $group: {
           _id: '$mobileNumber',

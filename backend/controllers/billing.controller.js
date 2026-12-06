@@ -1,3 +1,4 @@
+import { ROLES } from '../models/User.js'
 import {
   getBillingCatalogues,
   getPatternsByCatalogue,
@@ -12,6 +13,15 @@ import {
   deleteInvoiceAndRestoreStock,
   updateInvoiceAndAdjustStock,
 } from '../services/billing.service.js'
+
+const isEmployeeUser = (req) => req.user?.role === ROLES.EMPLOYEE
+
+const resolveEmployeeBillerName = (user) => {
+  const raw = String(user?.fullName || '').trim()
+  if (!raw) return ''
+  const stripped = raw.replace(/^nh[\s._-]+/i, '').trim()
+  return stripped || raw
+}
 
 export const listBillingCataloguesController = async (_req, res, next) => {
   try {
@@ -75,6 +85,9 @@ export const createBillController = async (req, res, next) => {
     } = req.body
 
     const headerIdempotencyKey = req.headers['x-idempotency-key']
+    const enforcedBillerName = isEmployeeUser(req)
+      ? resolveEmployeeBillerName(req.user)
+      : billerName || (req.user?.fullName ? req.user.fullName : '')
 
     const result = await createBillTransaction({
       customerName,
@@ -87,7 +100,7 @@ export const createBillController = async (req, res, next) => {
       paymentStatus: paymentStatus || 'PAID',
       paymentMode: paymentMode || 'Cash',
       paymentTime: paymentTime || '',
-      billerName: billerName || (req.user?.fullName ? req.user.fullName : ''),
+      billerName: enforcedBillerName,
       invoiceDate,
       userId: req.user.id,
       req,
@@ -113,6 +126,7 @@ export const createBillController = async (req, res, next) => {
 export const listInvoicesController = async (req, res, next) => {
   try {
     const { search, date, startDate, endDate, catalogue, minPrice, maxPrice, billerName, paymentStatus, page, limit } = req.query
+    const scopedUserId = isEmployeeUser(req) ? req.user.id : null
     const [data, billers] = await Promise.all([
       searchAndListInvoices({
         search,
@@ -122,12 +136,13 @@ export const listInvoicesController = async (req, res, next) => {
         catalogue,
         minPrice,
         maxPrice,
-        billerName,
+        billerName: scopedUserId ? '' : billerName,
         paymentStatus,
+        createdByUserId: scopedUserId,
         page,
         limit,
       }),
-      getDistinctBillers(),
+      getDistinctBillers(scopedUserId),
     ])
     res.status(200).json({
       success: true,
@@ -144,6 +159,7 @@ export const listInvoicesController = async (req, res, next) => {
 export const searchInvoicesController = async (req, res, next) => {
   try {
     const { q, search, date, startDate, endDate, catalogue, minPrice, maxPrice, billerName, paymentStatus, page, limit } = req.query
+    const scopedUserId = isEmployeeUser(req) ? req.user.id : null
     const [data, billers] = await Promise.all([
       searchAndListInvoices({
         search: q || search || '',
@@ -153,12 +169,13 @@ export const searchInvoicesController = async (req, res, next) => {
         catalogue,
         minPrice,
         maxPrice,
-        billerName,
+        billerName: scopedUserId ? '' : billerName,
         paymentStatus,
+        createdByUserId: scopedUserId,
         page,
         limit,
       }),
-      getDistinctBillers(),
+      getDistinctBillers(scopedUserId),
     ])
     res.status(200).json({
       success: true,
@@ -175,7 +192,8 @@ export const searchInvoicesController = async (req, res, next) => {
 export const getInvoiceByIdController = async (req, res, next) => {
   try {
     const { invoiceId } = req.params
-    const invoice = await getInvoiceById(invoiceId)
+    const scopedUserId = isEmployeeUser(req) ? req.user.id : null
+    const invoice = await getInvoiceById(invoiceId, { createdByUserId: scopedUserId })
     res.status(200).json({
       success: true,
       data: { invoice },
@@ -188,7 +206,8 @@ export const getInvoiceByIdController = async (req, res, next) => {
 export const getInvoicePdfDataController = async (req, res, next) => {
   try {
     const { invoiceId } = req.params
-    const invoice = await getInvoiceById(invoiceId)
+    const scopedUserId = isEmployeeUser(req) ? req.user.id : null
+    const invoice = await getInvoiceById(invoiceId, { createdByUserId: scopedUserId })
     res.status(200).json({
       success: true,
       data: {
@@ -210,11 +229,13 @@ export const updateInvoicePaymentStatusController = async (req, res, next) => {
   try {
     const { invoiceId } = req.params
     const { paymentStatus } = req.body
+    const scopedUserId = isEmployeeUser(req) ? req.user.id : null
     const updatedInvoice = await updateInvoicePaymentStatus(
       invoiceId,
       paymentStatus,
       req.user.id,
-      req
+      req,
+      { createdByUserId: scopedUserId }
     )
     res.status(200).json({
       success: true,
@@ -229,7 +250,10 @@ export const updateInvoicePaymentStatusController = async (req, res, next) => {
 export const deleteInvoiceController = async (req, res, next) => {
   try {
     const { invoiceId } = req.params
-    const result = await deleteInvoiceAndRestoreStock(invoiceId, req.user.id, req)
+    const scopedUserId = isEmployeeUser(req) ? req.user.id : null
+    const result = await deleteInvoiceAndRestoreStock(invoiceId, req.user.id, req, {
+      createdByUserId: scopedUserId,
+    })
     res.status(200).json({
       success: true,
       message: `Invoice ${result.invoiceNumber} deleted and ${result.restoredQuantity} rolls restored back to inventory stock.`,
@@ -243,11 +267,16 @@ export const deleteInvoiceController = async (req, res, next) => {
 export const updateInvoiceController = async (req, res, next) => {
   try {
     const { invoiceId } = req.params
+    const isEmp = isEmployeeUser(req)
     const updatedInvoice = await updateInvoiceAndAdjustStock(
       invoiceId,
       req.body,
       req.user.id,
-      req
+      req,
+      {
+        createdByUserId: isEmp ? req.user.id : null,
+        lockedBillerName: isEmp ? resolveEmployeeBillerName(req.user) : null,
+      }
     )
     res.status(200).json({
       success: true,
@@ -259,9 +288,10 @@ export const updateInvoiceController = async (req, res, next) => {
   }
 }
 
-export const getPendingAmountSummaryController = async (_req, res, next) => {
+export const getPendingAmountSummaryController = async (req, res, next) => {
   try {
-    const data = await getPendingAmountSummary()
+    const scopedUserId = isEmployeeUser(req) ? req.user.id : null
+    const data = await getPendingAmountSummary({ createdByUserId: scopedUserId })
     res.status(200).json({
       success: true,
       data,

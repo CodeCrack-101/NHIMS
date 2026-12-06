@@ -1,3 +1,4 @@
+import { ROLES } from '../models/User.js'
 import {
   getCustomersSummary,
   getCustomerBills,
@@ -12,9 +13,12 @@ export const listCustomersController = async (req, res, next) => {
       endDate,
       minAmount,
       maxAmount,
+      unpaidOnly,
       page,
       limit,
     } = req.query
+
+    const scopedUserId = req.user?.role === ROLES.EMPLOYEE ? req.user.id : null
 
     const result = await getCustomersSummary({
       search,
@@ -23,6 +27,8 @@ export const listCustomersController = async (req, res, next) => {
       endDate,
       minAmount,
       maxAmount,
+      unpaidOnly,
+      createdByUserId: scopedUserId,
       page,
       limit,
     })
@@ -49,6 +55,8 @@ export const getCustomerBillsController = async (req, res, next) => {
       limit,
     } = req.query
 
+    const scopedUserId = req.user?.role === ROLES.EMPLOYEE ? req.user.id : null
+
     const result = await getCustomerBills({
       mobileNumber,
       startDate,
@@ -56,6 +64,7 @@ export const getCustomerBillsController = async (req, res, next) => {
       minAmount,
       maxAmount,
       sort,
+      createdByUserId: scopedUserId,
       page,
       limit,
     })

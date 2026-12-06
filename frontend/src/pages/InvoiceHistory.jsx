@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { billingService } from '../services/billingService.js'
 import { formatCatalogueLabel } from '../services/catalogueService.js'
 import { SearchableSelect } from '../components/SearchableSelect.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { useDownloadProgress, ProgressButton } from '../context/DownloadProgressContext.jsx'
 import { downloadInvoicePdf, printInvoiceDocument } from '../utils/exportInvoicePdf.js'
@@ -19,10 +20,23 @@ const formatINR = (val) => {
   })}`
 }
 
+const resolveEmployeeBillerName = (user) => {
+  const raw = String(user?.fullName || '').trim()
+  if (!raw) return ''
+  const stripped = raw.replace(/^nh[\s._-]+/i, '').trim()
+  return stripped || raw
+}
+
 export function InvoiceHistory() {
+  const { user } = useAuth()
   const { showToast } = useToast()
   const { trackDownload } = useDownloadProgress()
   const navigate = useNavigate()
+  const isEmployee = user?.role === 'employee'
+  const lockedEmployeeBiller = useMemo(
+    () => (isEmployee ? resolveEmployeeBillerName(user) : ''),
+    [isEmployee, user]
+  )
 
   // Data states
   const [invoices, setInvoices] = useState([])
@@ -140,7 +154,7 @@ export function InvoiceHistory() {
       const res = await billingService.updateInvoice(editingInvoice._id, {
         customerName: editFormData.customerName.trim(),
         mobileNumber: cleanPhone,
-        billerName: editFormData.billerName.trim(),
+        billerName: (isEmployee ? lockedEmployeeBiller : editFormData.billerName).trim(),
         invoiceDate: editFormData.invoiceDate,
         paymentStatus: editFormData.paymentStatus,
         paymentMode: editFormData.paymentMode,
@@ -332,9 +346,13 @@ export function InvoiceHistory() {
       {/* 2. Top Header & Action Buttons */}
       <div className="invoice-history-page-topbar">
         <div>
-          <h1 className="invoice-history-heading">All Invoice History</h1>
+          <h1 className="invoice-history-heading">
+            {isEmployee ? 'My Invoice History' : 'All Invoice History'}
+          </h1>
           <p className="invoice-history-subtext">
-            Filter, search, view invoice details, and export all or filtered invoices
+            {isEmployee
+              ? `Showing invoices created by your account (${user?.email || lockedEmployeeBiller})`
+              : 'Filter, search, view invoice details, and export all or filtered invoices'}
           </p>
         </div>
 
@@ -395,22 +413,24 @@ export function InvoiceHistory() {
             </select>
           </div>
 
-          {/* Biller / Employee Filter */}
-          <div className="ih-filter-group">
-            <label className="ih-filter-label">Billed By (Employee)</label>
-            <select
-              className="ih-select"
-              value={selectedBiller}
-              onChange={(e) => setSelectedBiller(e.target.value)}
-            >
-              <option value="ALL">All Employees</option>
-              {billersList.map((bName) => (
-                <option key={bName} value={bName}>
-                  👤 {bName}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Biller / Employee Filter (Admin & Manager only) */}
+          {!isEmployee && (
+            <div className="ih-filter-group">
+              <label className="ih-filter-label">Billed By (Employee)</label>
+              <select
+                className="ih-select"
+                value={selectedBiller}
+                onChange={(e) => setSelectedBiller(e.target.value)}
+              >
+                <option value="ALL">All Employees</option>
+                {billersList.map((bName) => (
+                  <option key={bName} value={bName}>
+                    👤 {bName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Date Filter: From */}
           <div className="ih-filter-group">
@@ -577,6 +597,32 @@ export function InvoiceHistory() {
                     </td>
                     <td>
                       <strong style={{ color: '#0f172a' }}>{formatINR(inv.finalTotal)}</strong>
+                    </td>
+                    <td>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '3px 8px',
+                          borderRadius: '999px',
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          backgroundColor: (inv.paymentStatus || 'PAID') === 'PAID' ? '#dcfce7' : '#fee2e2',
+                          color: (inv.paymentStatus || 'PAID') === 'PAID' ? '#166534' : '#991b1b',
+                          border: `1px solid ${(inv.paymentStatus || 'PAID') === 'PAID' ? '#86efac' : '#fca5a5'}`,
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: '6px',
+                            height: '6px',
+                            borderRadius: '50%',
+                            backgroundColor: (inv.paymentStatus || 'PAID') === 'PAID' ? '#16a34a' : '#dc2626',
+                          }}
+                        ></span>
+                        {(inv.paymentStatus || 'PAID') === 'PAID' ? 'PAID' : 'UNPAID'}
+                      </span>
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       <div className="ih-actions" style={{ justifyContent: 'center' }}>
@@ -920,8 +966,15 @@ export function InvoiceHistory() {
                     <input
                       type="text"
                       className="billing-text-input"
-                      value={editFormData.billerName}
-                      onChange={(e) => setEditFormData({ ...editFormData, billerName: e.target.value })}
+                      value={isEmployee ? (lockedEmployeeBiller || editFormData.billerName) : editFormData.billerName}
+                      onChange={(e) => {
+                        if (!isEmployee) {
+                          setEditFormData({ ...editFormData, billerName: e.target.value })
+                        }
+                      }}
+                      readOnly={isEmployee}
+                      disabled={isEmployee}
+                      style={isEmployee ? { backgroundColor: '#f1f5f9', cursor: 'not-allowed', color: '#475569' } : undefined}
                     />
                   </div>
                   <div className="discount-type-field">
