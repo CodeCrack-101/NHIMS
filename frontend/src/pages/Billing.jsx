@@ -444,6 +444,7 @@ export function Billing() {
   const [paymentStatus, setPaymentStatus] = useState('PAID') // 'PAID' | 'UNPAID' | 'ADVANCE'
   const [advanceAmount, setAdvanceAmount] = useState('')
   const [note, setNote] = useState('')
+  const [deleteConfirmInvoice, setDeleteConfirmInvoice] = useState(null)
   const [paymentMode, setPaymentMode] = useState('Cash') // 'Cash' | 'COD' | 'GPay' | 'Card' | 'UPI' | 'Cheque' | 'Bank Transfer (NEFT/RTGS)'
   const [paymentTime, setPaymentTime] = useState(() => {
     const now = new Date()
@@ -534,12 +535,15 @@ export function Billing() {
   }
 
   // Handle Delete Invoice and Restore Stock
-  const handleDeleteInvoice = async (inv) => {
+  const handleDeleteInvoice = (inv) => {
     if (!inv) return
-    const confirmed = window.confirm(
-      `Are you sure you want to delete Invoice ${inv.invoiceNumber}?\n\nThis will completely remove the bill and AUTOMATICALLY RESTORE all ${inv.totalQuantity} roll(s) back into your stock!`
-    )
-    if (!confirmed) return
+    setDeleteConfirmInvoice(inv)
+  }
+
+  const confirmDeleteInvoice = async () => {
+    const inv = deleteConfirmInvoice
+    if (!inv) return
+    setDeleteConfirmInvoice(null)
 
     setDeletingInvoiceId(inv._id)
     try {
@@ -3792,6 +3796,78 @@ export function Billing() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {deleteConfirmInvoice && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: '16px',
+          }}
+          onClick={() => setDeleteConfirmInvoice(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '14px',
+              padding: '22px 24px',
+              maxWidth: '420px',
+              width: '100%',
+              boxShadow: '0 20px 45px rgba(15, 23, 42, 0.25)',
+              border: '1px solid #e2e8f0',
+            }}
+          >
+            <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: '700', color: '#0f172a' }}>
+              Delete Invoice {deleteConfirmInvoice.invoiceNumber}?
+            </h3>
+            <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#475569', lineHeight: 1.5 }}>
+              This will permanently delete the bill and automatically restore all{' '}
+              <strong>{deleteConfirmInvoice.totalQuantity} roll(s)</strong> back into your stock.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmInvoice(null)}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  backgroundColor: '#ffffff',
+                  color: '#334155',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteInvoice}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#dc2626',
+                  color: '#ffffff',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                }}
+              >
+                Yes, Delete & Restore
+              </button>
+            </div>
           </div>
         </div>
       )}
