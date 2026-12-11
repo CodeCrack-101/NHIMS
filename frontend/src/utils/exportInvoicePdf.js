@@ -595,6 +595,19 @@ const generateInvoicePdfDoc = async (invoice) => {
 
     doc.setFontSize(4.4 * scale)
     doc.text('PAYMENT PENDING', stampX + stampW / 2, stampY + 7.5 * scale, { align: 'center' })
+  } else if (isAdvance) {
+    doc.setFillColor(255, 251, 235)
+    doc.setDrawColor(245, 158, 11)
+    doc.setLineWidth(0.5)
+    doc.roundedRect(stampX, stampY, stampW, stampH, 1.2, 1.2, 'FD')
+
+    doc.setTextColor(180, 83, 9)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7.8 * scale)
+    doc.text('ADVANCE', stampX + stampW / 2, stampY + 4.2 * scale, { align: 'center' })
+
+    doc.setFontSize(4.4 * scale)
+    doc.text('PARTIAL PAID', stampX + stampW / 2, stampY + 7.5 * scale, { align: 'center' })
   } else {
     doc.setFillColor(240, 253, 244)
     doc.setDrawColor(34, 197, 94)
@@ -608,6 +621,18 @@ const generateInvoicePdfDoc = async (invoice) => {
 
     doc.setFontSize(4.4 * scale)
     doc.text('AMOUNT RECEIVED', stampX + stampW / 2, stampY + 7.5 * scale, { align: 'center' })
+  }
+
+  if (invoice.note && String(invoice.note).trim()) {
+    const noteY = stampY + stampH + 4 * scale
+    const maxNoteW = Math.max(40, summaryBoxX - marginX - 6)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(6.5 * scale)
+    doc.setTextColor(71, 85, 105)
+    doc.text('Note:', stampX, noteY)
+    doc.setFont('helvetica', 'normal')
+    const noteLines = doc.splitTextToSize(String(invoice.note).trim(), maxNoteW)
+    doc.text(noteLines.slice(0, 3), stampX, noteY + 3.2 * scale)
   }
 
   // Render Footer below summary box
