@@ -98,6 +98,7 @@ const generateInvoicePdfDoc = async (invoice) => {
   const signatureDataUrl = await loadSignatureAsDataUrl('/signature.png')
   const isUnpaid = (invoice.paymentStatus || '').toUpperCase() === 'UNPAID'
   const isAdvance = (invoice.paymentStatus || '').toUpperCase() === 'ADVANCE'
+  const hasAdvanceHistory = Number(invoice.advanceAmount) > 0
   const billerDisplayName = invoice.billerName || invoice.createdBy?.fullName || invoice.createdBy?.email || 'Admin'
 
   // Proportional sizing & layout constants
@@ -371,7 +372,7 @@ const generateInvoicePdfDoc = async (invoice) => {
   if (showGst) numSummaryLines++
 
   const summaryLineH = 4.8 * scale
-  const summaryBoxHeight = numSummaryLines * summaryLineH + 5.5 + (isAdvance ? summaryLineH * 2.5 : 0)
+  const summaryBoxHeight = numSummaryLines * summaryLineH + 5.5 + (isAdvance || hasAdvanceHistory ? summaryLineH * 2.5 : 0)
   const footerNeededSpace = summaryBoxHeight + 35 // Summary + Signature + Terms (approx 65mm)
   const maxTableYOnLastPage = pageHeight - footerNeededSpace - 8
   const maxTableYOnContinuedPage = pageHeight - 16 // More space when continuing onto next page
@@ -574,6 +575,27 @@ const generateInvoicePdfDoc = async (invoice) => {
     doc.setTextColor(21, 128, 61)
     doc.text('Status:', summaryBoxX + 2.5, boxLineY)
     doc.text(`PAID${payModeText}`, summaryBoxX + summaryBoxWidth - 2.5, boxLineY, { align: 'right' })
+
+    if (hasAdvanceHistory) {
+      const advTime = invoice.advancePaymentTime ? ` @ ${invoice.advancePaymentTime}` : ''
+      const advMode = invoice.advancePaymentMode ? ` (${invoice.advancePaymentMode}${advTime})` : ''
+      const remPaid = Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0))
+
+      boxLineY += summaryLineH * 0.85
+      doc.setFontSize(6.2 * scale)
+      doc.setTextColor(146, 64, 14)
+      doc.text(`Adv Paid${advMode}:`, summaryBoxX + 2.5, boxLineY)
+      doc.text(formatCurrencyPdf(invoice.advanceAmount || 0), summaryBoxX + summaryBoxWidth - 2.5, boxLineY, {
+        align: 'right',
+      })
+
+      boxLineY += summaryLineH * 0.85
+      doc.setTextColor(21, 128, 61)
+      doc.text(`Rem Paid${payModeText}:`, summaryBoxX + 2.5, boxLineY)
+      doc.text(formatCurrencyPdf(remPaid), summaryBoxX + summaryBoxWidth - 2.5, boxLineY, {
+        align: 'right',
+      })
+    }
   }
 
   // Payment Stamp on the left
