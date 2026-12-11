@@ -89,7 +89,12 @@ export function Customers({ filterUnpaidOnly = false }) {
         }
         const res = await customerService.getCustomerBills(mobile, params)
         setSelectedCustomer(res.data?.data?.customer || null)
-        setCustomerBills(res.data?.data?.invoices || [])
+        const fetchedInvoices = res.data?.data?.invoices || []
+        setCustomerBills(
+          filterUnpaidOnly
+            ? fetchedInvoices.filter((inv) => inv.paymentStatus === 'UNPAID')
+            : fetchedInvoices
+        )
       } catch (err) {
         showToast({
           type: 'error',
