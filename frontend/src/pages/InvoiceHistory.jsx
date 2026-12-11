@@ -401,8 +401,10 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
             />
           </div>
 
-          {/* Catalogue Filter */}
-          <div className="ih-filter-group">
+          {defaultPaymentStatus !== 'ADVANCE' && (
+            <>
+              {/* Catalogue Filter */}
+              <div className="ih-filter-group">
             <label className="ih-filter-label">Catalogue</label>
             <select
               className="ih-select"
@@ -494,6 +496,8 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
               Reset Filters
             </button>
           </div>
+            </>
+          )}
         </div>
       </div>
 
