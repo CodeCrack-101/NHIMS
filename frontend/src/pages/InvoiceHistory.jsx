@@ -1032,6 +1032,7 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
                       onChange={(e) => setEditFormData({ ...editFormData, paymentStatus: e.target.value })}
                     >
                       <option value="PAID">Amount Paid (Full)</option>
+                      <option value="ADVANCE">Advance Payment (Partial)</option>
                       <option value="UNPAID">Amount Unpaid (Due)</option>
                     </select>
                   </div>

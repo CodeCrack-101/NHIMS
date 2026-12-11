@@ -1264,9 +1264,10 @@ export const updateInvoiceAndAdjustStock = async (
         ? String(lockedBillerName).trim()
         : String(billerName || existingInvoice.billerName || '').trim(),
       invoiceDate: parsedUpdateDate,
-      paymentStatus: ['PAID', 'UNPAID'].includes(String(paymentStatus).toUpperCase())
+      paymentStatus: ['PAID', 'UNPAID', 'ADVANCE'].includes(String(paymentStatus).toUpperCase())
         ? String(paymentStatus).toUpperCase()
         : existingInvoice.paymentStatus,
+      ...(String(paymentStatus).toUpperCase() === 'PAID' ? { remainingAmount: 0 } : {}),
       paymentMode: String(paymentMode || existingInvoice.paymentMode || 'Cash').trim(),
       paymentTime: paymentTime !== undefined ? String(paymentTime || '').trim() : (existingInvoice.paymentTime || ''),
       items: processedInvoiceItems,
