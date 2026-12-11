@@ -1025,7 +1025,7 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
                     </select>
                   </div>
 
-                  {['GPay', 'UPI', 'Card', 'Bank Transfer (NEFT/RTGS)'].includes(editFormData.paymentMode) && (
+                  {(['GPay', 'UPI', 'Card', 'Bank Transfer (NEFT/RTGS)'].includes(editFormData.paymentMode) || editingInvoice?.paymentStatus === 'ADVANCE') && (
                     <div className="discount-type-field">
                       <label>Payment Time (24h)</label>
                       <input
@@ -1049,6 +1049,45 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
                       <option value="UNPAID">Amount Unpaid (Due)</option>
                     </select>
                   </div>
+                  {editingInvoice?.paymentStatus === 'ADVANCE' && (
+                    <div
+                      style={{
+                        gridColumn: '1 / -1',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        backgroundColor: '#fffbeb',
+                        border: '1px solid #fcd34d',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                      }}
+                    >
+                      <div style={{ fontSize: '12.5px', color: '#92400e', fontWeight: '600' }}>
+                        Advance Paid: <strong>{formatINR(editingInvoice.advanceAmount || 0)}</strong> | Remaining / Pending:{' '}
+                        <strong style={{ color: '#b91c1c' }}>{formatINR(editingInvoice.remainingAmount || 0)}</strong>
+                      </div>
+                      {editFormData.paymentStatus !== 'PAID' && (
+                        <button
+                          type="button"
+                          onClick={() => setEditFormData({ ...editFormData, paymentStatus: 'PAID' })}
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: '6px',
+                            border: 'none',
+                            backgroundColor: '#16a34a',
+                            color: '#ffffff',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Pay Remaining & Mark Full Paid
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <div className="discount-type-field">
                     <label>GST Tax (%)</label>
                     <select
