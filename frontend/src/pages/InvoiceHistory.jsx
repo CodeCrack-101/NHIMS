@@ -522,7 +522,11 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
           </div>
         ) : invoices.length === 0 ? (
           <div className="ih-empty-state">
-            <p>No invoices match your selected filters.</p>
+            <p>
+              {defaultPaymentStatus === 'ADVANCE'
+                ? 'No advance user found.'
+                : 'No invoices match your selected filters.'}
+            </p>
             {(search || startDate || endDate || selectedCatalogue !== 'ALL' || minPrice || maxPrice) && (
               <button
                 type="button"
