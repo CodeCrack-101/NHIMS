@@ -3827,7 +3827,10 @@ export function Billing() {
               border: '1px solid #e2e8f0',
             }}
           >
-            <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: '700', color: '#0f172a' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
+              <LottieIcon src="/delete.lottie" size={90} />
+            </div>
+            <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: '700', color: '#0f172a', textAlign: 'center' }}>
               Delete Invoice {deleteConfirmInvoice.invoiceNumber}?
             </h3>
             <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#475569', lineHeight: 1.5 }}>
