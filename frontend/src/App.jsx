@@ -8,6 +8,7 @@ import { VerifyOTP } from './pages/VerifyOTP.jsx'
 import { ForgotPassword } from './pages/ForgotPassword.jsx'
 import { ResetPassword } from './pages/ResetPassword.jsx'
 import { Dashboard } from './pages/Dashboard.jsx'
+import { InvoiceHistory } from './pages/InvoiceHistory.jsx'
 
 function App() {
   return (
