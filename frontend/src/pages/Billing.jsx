@@ -443,6 +443,7 @@ export function Billing() {
   const [taxRate, setTaxRate] = useState(0)
   const [paymentStatus, setPaymentStatus] = useState('PAID') // 'PAID' | 'UNPAID' | 'ADVANCE'
   const [advanceAmount, setAdvanceAmount] = useState('')
+  const [note, setNote] = useState('')
   const [paymentMode, setPaymentMode] = useState('Cash') // 'Cash' | 'COD' | 'GPay' | 'Card' | 'UPI' | 'Cheque' | 'Bank Transfer (NEFT/RTGS)'
   const [paymentTime, setPaymentTime] = useState(() => {
     const now = new Date()
@@ -1274,6 +1275,7 @@ export function Billing() {
     setTaxRate(0)
     setPaymentStatus('PAID')
     setAdvanceAmount('')
+    setNote('')
     setPaymentMode('Cash')
     const now = new Date()
     setPaymentTime(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`)
@@ -1473,6 +1475,7 @@ export function Billing() {
         advanceAmount: paymentStatus === 'ADVANCE' ? Number(advanceAmount) || 0 : 0,
         advancePaymentMode: paymentStatus === 'ADVANCE' ? paymentMode : '',
         advancePaymentTime: paymentStatus === 'ADVANCE' && ['GPay', 'UPI', 'Card', 'Bank Transfer (NEFT/RTGS)'].includes(paymentMode) ? paymentTime : '',
+        note: note.trim(),
         idempotencyKey: idempotencyKeyRef.current,
       }
 
@@ -2285,6 +2288,29 @@ export function Billing() {
                   <option value="UNPAID">Amount Unpaid (Due)</option>
                 </select>
               </div>
+            </div>
+            <div style={{ marginTop: '12px' }}>
+              <label style={{ display: 'block', fontSize: '12.5px', fontWeight: '600', color: '#475569', marginBottom: '6px' }}>
+                Description / Note (Optional)
+              </label>
+              <textarea
+                rows={2}
+                maxLength={500}
+                placeholder="Add any custom note or remark for this bill..."
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '13px',
+                  resize: 'vertical',
+                  fontFamily: 'inherit',
+                  backgroundColor: '#ffffff',
+                  color: '#0f172a',
+                }}
+              />
             </div>
           </div>
 

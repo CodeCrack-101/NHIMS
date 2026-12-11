@@ -164,6 +164,12 @@ const invoiceSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    note: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 500,
+    },
     paymentMode: {
       type: String,
       enum: ['Cash', 'COD', 'GPay', 'Card', 'UPI', 'Cheque', 'Bank Transfer (NEFT/RTGS)'],

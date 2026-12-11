@@ -176,6 +176,7 @@ export const createBillTransaction = async ({
   advanceAmount = 0,
   advancePaymentMode = '',
   advancePaymentTime = '',
+  note = '',
   idempotencyKey = null,
   billerName = '',
   invoiceDate = null,
@@ -540,6 +541,7 @@ export const createBillTransaction = async ({
         remainingAmount: computedRemainingAmount,
         advancePaymentMode: normalizedStatus === 'ADVANCE' ? String(advancePaymentMode || paymentMode || 'Cash').trim() : '',
         advancePaymentTime: normalizedStatus === 'ADVANCE' ? String(advancePaymentTime || paymentTime || '').trim() : '',
+        note: String(note || '').trim(),
         billerName: String(billerName || '').trim(),
         createdBy: userId,
       }
