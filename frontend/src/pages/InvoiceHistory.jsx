@@ -340,14 +340,18 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
           Home
         </Link>
         <span className="breadcrumb-sep">&gt;</span>
-        <span className="breadcrumb-current">Invoice History</span>
+        <span className="breadcrumb-current">
+          {defaultPaymentStatus === 'ADVANCE' ? 'Advance Users' : 'Invoice History'}
+        </span>
       </nav>
 
       {/* 2. Top Header & Action Buttons */}
       <div className="invoice-history-page-topbar">
         <div>
           <h1 className="invoice-history-heading">
-            {isEmployee ? 'My Invoice History' : 'All Invoice History'}
+            {defaultPaymentStatus === 'ADVANCE'
+              ? (isEmployee ? 'My Advance Users' : 'All Advance Users')
+              : (isEmployee ? 'My Invoice History' : 'All Invoice History')}
           </h1>
           <p className="invoice-history-subtext">
             {isEmployee
