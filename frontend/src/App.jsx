@@ -122,7 +122,7 @@ function App() {
             path="/advance-users"
             element={
               <ProtectedRoute>
-                <InvoiceHistory defaultPaymentStatus="ADVANCE" />
+                <Dashboard />
               </ProtectedRoute>
             }
           />

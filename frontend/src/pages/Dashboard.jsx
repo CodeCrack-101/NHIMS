@@ -37,6 +37,7 @@ export function Dashboard() {
   const isBillingRoute = location.pathname === '/billing'
   const isGstBillingRoute = location.pathname.startsWith('/gst-billing')
   const isInvoiceHistoryRoute = location.pathname.startsWith('/invoice-history')
+  const isAdvanceUsersRoute = location.pathname.startsWith('/advance-users')
   const isReportsRoute = location.pathname.startsWith('/reports')
   const isCustomersRoute = location.pathname.startsWith('/customers')
   const isUnpaidUsersRoute = location.pathname.startsWith('/unpaid-users')
@@ -168,6 +169,9 @@ export function Dashboard() {
     }
     if (isInvoiceHistoryRoute) {
       return <InvoiceHistory />
+    }
+    if (isAdvanceUsersRoute) {
+      return <InvoiceHistory defaultPaymentStatus="ADVANCE" />
     }
     if (isReportsRoute) {
       return <Reports />
