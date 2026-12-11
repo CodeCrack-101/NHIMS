@@ -204,6 +204,7 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
           startDate,
           endDate,
           catalogue: selectedCatalogue,
+          paymentStatus: selectedPaymentStatus !== 'ALL' ? selectedPaymentStatus : undefined,
           billerName: selectedBiller !== 'ALL' ? selectedBiller : undefined,
           minPrice: minPrice !== '' ? minPrice : undefined,
           maxPrice: maxPrice !== '' ? maxPrice : undefined,
@@ -220,7 +221,7 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
         if (!silent) setLoading(false)
       }
     },
-    [search, startDate, endDate, selectedCatalogue, selectedBiller, minPrice, maxPrice, showToast]
+    [search, startDate, endDate, selectedCatalogue, selectedPaymentStatus, selectedBiller, minPrice, maxPrice, showToast]
   )
 
   useEffect(() => {
@@ -235,7 +236,7 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
     setStartDate('')
     setEndDate('')
     setSelectedCatalogue('ALL')
-    setSelectedPaymentStatus('ALL')
+    setSelectedPaymentStatus(defaultPaymentStatus)
     setSelectedBiller('ALL')
     setMinPrice('')
     setMaxPrice('')
