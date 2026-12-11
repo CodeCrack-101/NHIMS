@@ -19,7 +19,7 @@ import '../styles/AddProducts.css'
 
 export function AddProducts() {
   const { slug } = useParams()
-  const navigate = useNavigate()
+  const navigate = useNavigate()    
 
   const [catalogues, setCatalogues] = useState([])
   const [loading, setLoading] = useState(true)

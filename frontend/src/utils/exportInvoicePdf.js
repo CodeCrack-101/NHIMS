@@ -97,6 +97,7 @@ const generateInvoicePdfDoc = async (invoice) => {
   const logoDataUrl = await loadLogoAsDataUrl('/Logo.png')
   const signatureDataUrl = await loadSignatureAsDataUrl('/signature.png')
   const isUnpaid = (invoice.paymentStatus || '').toUpperCase() === 'UNPAID'
+  const isAdvance = (invoice.paymentStatus || '').toUpperCase() === 'ADVANCE'
   const billerDisplayName = invoice.billerName || invoice.createdBy?.fullName || invoice.createdBy?.email || 'Admin'
 
   // Proportional sizing & layout constants
@@ -550,6 +551,25 @@ const generateInvoicePdfDoc = async (invoice) => {
     doc.setTextColor(185, 28, 28)
     doc.text('Status:', summaryBoxX + 2.5, boxLineY)
     doc.text(`UNPAID${payModeText}`, summaryBoxX + summaryBoxWidth - 2.5, boxLineY, { align: 'right' })
+  } else if (isAdvance) {
+    doc.setTextColor(180, 83, 9)
+    doc.text('Status:', summaryBoxX + 2.5, boxLineY)
+    doc.text(`ADVANCE${payModeText}`, summaryBoxX + summaryBoxWidth - 2.5, boxLineY, { align: 'right' })
+
+    boxLineY += summaryLineH * 0.85
+    doc.setFontSize(6.5 * scale)
+    doc.setTextColor(146, 64, 14)
+    doc.text('Advance Paid:', summaryBoxX + 2.5, boxLineY)
+    doc.text(formatCurrencyPdf(invoice.advanceAmount || 0), summaryBoxX + summaryBoxWidth - 2.5, boxLineY, {
+      align: 'right',
+    })
+
+    boxLineY += summaryLineH * 0.85
+    doc.setTextColor(185, 28, 28)
+    doc.text('Pending / Due:', summaryBoxX + 2.5, boxLineY)
+    doc.text(formatCurrencyPdf(invoice.remainingAmount || 0), summaryBoxX + summaryBoxWidth - 2.5, boxLineY, {
+      align: 'right',
+    })
   } else {
     doc.setTextColor(21, 128, 61)
     doc.text('Status:', summaryBoxX + 2.5, boxLineY)
