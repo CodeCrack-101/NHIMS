@@ -173,7 +173,7 @@ export function GstBilling() {
   const fetchRecentInvoices = useCallback(async () => {
     try {
       setLoadingHistory(true)
-      const res = await gstBillingService.getGstInvoices({ limit: 10 })
+      const res = await gstBillingService.getGstInvoices({ limit: 5000 })
       setRecentInvoices(res.data?.data?.invoices || [])
     } catch {
       // silent

@@ -396,7 +396,7 @@ export const listGstInvoices = async ({
     }
   }
 
-  const safeLimit = Math.min(200, Math.max(1, Number(limit) || 50))
+  const safeLimit = Math.min(5000, Math.max(1, Number(limit) || 5000))
   const safePage = Math.max(1, Number(page) || 1)
   const skip = (safePage - 1) * safeLimit
 

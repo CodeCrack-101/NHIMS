@@ -650,6 +650,7 @@ export const searchAndListInvoices = async ({
       { customerName: regex },
       { mobileNumber: regex },
       { billerName: regex },
+      { note: regex },
       { 'items.patternNumber': regex },
       { 'items.catalogueName': regex },
     ]
@@ -680,23 +681,24 @@ export const searchAndListInvoices = async ({
   }
 
   if (billerName && billerName !== 'ALL') {
-    filter.billerName = new RegExp(`^${billerName.trim()}$`, 'i')
+    const escapedBiller = billerName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    filter.billerName = new RegExp(`^${escapedBiller}$`, 'i')
   }
 
   if (date) {
-    const dayStart = new Date(`${date}T00:00:00.000Z`)
-    const dayEnd = new Date(`${date}T23:59:59.999Z`)
+    const dayStart = new Date(`${date}T00:00:00.000+05:30`)
+    const dayEnd = new Date(`${date}T23:59:59.999+05:30`)
     if (!Number.isNaN(dayStart.getTime()) && !Number.isNaN(dayEnd.getTime())) {
       filter.invoiceDate = { $gte: dayStart, $lte: dayEnd }
     }
   } else if (startDate || endDate) {
     filter.invoiceDate = {}
     if (startDate) {
-      const s = new Date(`${startDate}T00:00:00.000Z`)
+      const s = new Date(`${startDate}T00:00:00.000+05:30`)
       if (!Number.isNaN(s.getTime())) filter.invoiceDate.$gte = s
     }
     if (endDate) {
-      const e = new Date(`${endDate}T23:59:59.999Z`)
+      const e = new Date(`${endDate}T23:59:59.999+05:30`)
       if (!Number.isNaN(e.getTime())) filter.invoiceDate.$lte = e
     }
     if (Object.keys(filter.invoiceDate).length === 0) {
