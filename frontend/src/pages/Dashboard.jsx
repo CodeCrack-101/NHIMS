@@ -168,10 +168,10 @@ export function Dashboard() {
       return <GstBilling />
     }
     if (isInvoiceHistoryRoute) {
-      return <InvoiceHistory />
+      return <InvoiceHistory key="all" defaultPaymentStatus="ALL" />
     }
     if (isAdvanceUsersRoute) {
-      return <InvoiceHistory defaultPaymentStatus="ADVANCE" />
+      return <InvoiceHistory key="advance" defaultPaymentStatus="ADVANCE" />
     }
     if (isReportsRoute) {
       return <Reports />
