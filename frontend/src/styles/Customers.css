@@ -538,3 +538,16 @@
   font-size: 12px !important;
   padding: 8px 10px !important;
 }
+
+@media (max-width: 768px) {
+  .customers-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .customer-stat-card {
+    padding: 12px !important;
+  }
+  .customer-stat-value {
+    font-size: 18px !important;
+  }
+}
