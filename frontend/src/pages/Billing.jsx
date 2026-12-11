@@ -441,7 +441,8 @@ export function Billing() {
 
   // GST State (Default 0, optional 18% or custom)
   const [taxRate, setTaxRate] = useState(0)
-  const [paymentStatus, setPaymentStatus] = useState('PAID') // 'PAID' | 'UNPAID'
+  const [paymentStatus, setPaymentStatus] = useState('PAID') // 'PAID' | 'UNPAID' | 'ADVANCE'
+  const [advanceAmount, setAdvanceAmount] = useState('')
   const [paymentMode, setPaymentMode] = useState('Cash') // 'Cash' | 'COD' | 'GPay' | 'Card' | 'UPI' | 'Cheque' | 'Bank Transfer (NEFT/RTGS)'
   const [paymentTime, setPaymentTime] = useState(() => {
     const now = new Date()
@@ -1272,6 +1273,7 @@ export function Billing() {
     setDiscountValue('')
     setTaxRate(0)
     setPaymentStatus('PAID')
+    setAdvanceAmount('')
     setPaymentMode('Cash')
     const now = new Date()
     setPaymentTime(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`)
@@ -1468,6 +1470,9 @@ export function Billing() {
         paymentStatus,
         paymentMode,
         paymentTime: ['GPay', 'UPI', 'Card', 'Bank Transfer (NEFT/RTGS)'].includes(paymentMode) ? paymentTime : '',
+        advanceAmount: paymentStatus === 'ADVANCE' ? Number(advanceAmount) || 0 : 0,
+        advancePaymentMode: paymentStatus === 'ADVANCE' ? paymentMode : '',
+        advancePaymentTime: paymentStatus === 'ADVANCE' && ['GPay', 'UPI', 'Card', 'Bank Transfer (NEFT/RTGS)'].includes(paymentMode) ? paymentTime : '',
         idempotencyKey: idempotencyKeyRef.current,
       }
 
@@ -2257,11 +2262,11 @@ export function Billing() {
                       padding: '1px 5px',
                       borderRadius: '4px',
                       fontWeight: '700',
-                      backgroundColor: paymentStatus === 'PAID' ? '#dcfce7' : '#fee2e2',
-                      color: paymentStatus === 'PAID' ? '#166534' : '#991b1b',
+                      backgroundColor: paymentStatus === 'PAID' ? '#dcfce7' : paymentStatus === 'ADVANCE' ? '#fef3c7' : '#fee2e2',
+                      color: paymentStatus === 'PAID' ? '#166534' : paymentStatus === 'ADVANCE' ? '#92400e' : '#991b1b',
                     }}
                   >
-                    {paymentStatus === 'PAID' ? 'PAID' : 'PENDING'}
+                    {paymentStatus === 'PAID' ? 'PAID' : paymentStatus === 'ADVANCE' ? 'ADVANCE' : 'PENDING'}
                   </span>
                 </label>
                 <select
@@ -2269,13 +2274,14 @@ export function Billing() {
                   onChange={(e) => setPaymentStatus(e.target.value)}
                   className="billing-select"
                   style={{
-                    borderColor: paymentStatus === 'UNPAID' ? '#f87171' : '#cbd5e1',
-                    backgroundColor: paymentStatus === 'UNPAID' ? '#fff5f5' : '#ffffff',
+                    borderColor: paymentStatus === 'UNPAID' ? '#f87171' : paymentStatus === 'ADVANCE' ? '#f59e0b' : '#cbd5e1',
+                    backgroundColor: paymentStatus === 'UNPAID' ? '#fff5f5' : paymentStatus === 'ADVANCE' ? '#fffbeb' : '#ffffff',
                     fontWeight: '600',
-                    color: paymentStatus === 'UNPAID' ? '#b91c1c' : '#0f172a',
+                    color: paymentStatus === 'UNPAID' ? '#b91c1c' : paymentStatus === 'ADVANCE' ? '#92400e' : '#0f172a',
                   }}
                 >
                   <option value="PAID">Amount Paid (Full)</option>
+                  <option value="ADVANCE">Advance Payment (Partial)</option>
                   <option value="UNPAID">Amount Unpaid (Due)</option>
                 </select>
               </div>
@@ -2320,10 +2326,75 @@ export function Billing() {
               </strong>
             </div>
 
+            {paymentStatus === 'ADVANCE' && (
+              <div
+                style={{
+                  marginTop: '8px',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  backgroundColor: '#fffbeb',
+                  border: '1px solid #fcd34d',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                  <label style={{ fontSize: '12.5px', fontWeight: '700', color: '#92400e' }}>
+                    Advance Paid (₹):
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max={Math.max(0, calculations.finalTotal - 1)}
+                    step="any"
+                    placeholder="e.g. 50000"
+                    value={advanceAmount}
+                    onChange={(e) => setAdvanceAmount(e.target.value)}
+                    style={{
+                      width: '140px',
+                      padding: '6px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #f59e0b',
+                      fontSize: '13px',
+                      fontWeight: '700',
+                      textAlign: 'right',
+                      backgroundColor: '#ffffff',
+                      color: '#0f172a',
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
+                  <span style={{ color: '#78350f', fontWeight: '600' }}>Mode & Timing:</span>
+                  <span style={{ color: '#92400e', fontWeight: '700' }}>
+                    {paymentMode}
+                    {['GPay', 'UPI', 'Card', 'Bank Transfer (NEFT/RTGS)'].includes(paymentMode) && paymentTime
+                      ? ` (${paymentTime})`
+                      : ''}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    paddingTop: '6px',
+                    borderTop: '1px dashed #f59e0b',
+                    fontSize: '13px',
+                  }}
+                >
+                  <span style={{ color: '#b45309', fontWeight: '700' }}>Remaining Amount:</span>
+                  <strong style={{ color: '#b91c1c', fontSize: '14px' }}>
+                    {formatINR(Math.max(0, calculations.finalTotal - (Number(advanceAmount) || 0)))}
+                  </strong>
+                </div>
+              </div>
+            )}
+
             <div className="summary-line" style={{ paddingTop: '6px', borderTop: '1px dashed #cbd5e1' }}>
               <span style={{ fontSize: '12px', color: '#64748b' }}>Payment Details:</span>
-              <span style={{ fontSize: '12.5px', fontWeight: '700', color: paymentStatus === 'PAID' ? '#166534' : '#991b1b' }}>
-                {paymentMode} • {paymentStatus === 'PAID' ? 'Paid' : 'Unpaid (Due)'}
+              <span style={{ fontSize: '12.5px', fontWeight: '700', color: paymentStatus === 'PAID' ? '#166534' : paymentStatus === 'ADVANCE' ? '#92400e' : '#991b1b' }}>
+                {paymentMode} • {paymentStatus === 'PAID' ? 'Paid' : paymentStatus === 'ADVANCE' ? 'Advance Paid' : 'Unpaid (Due)'}
               </span>
             </div>
 
@@ -2385,6 +2456,7 @@ export function Billing() {
             >
               <option value="ALL">All Payments</option>
               <option value="PAID">Paid Only</option>
+              <option value="ADVANCE">Advance Paid Only</option>
               <option value="UNPAID">Unpaid / Pending Only</option>
             </select>
             {(historySearch || historyDate) && (

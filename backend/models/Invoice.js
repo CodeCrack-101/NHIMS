@@ -139,9 +139,30 @@ const invoiceSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ['PAID', 'UNPAID'],
+      enum: ['PAID', 'UNPAID', 'ADVANCE'],
       default: 'PAID',
       index: true,
+    },
+    advanceAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    remainingAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    advancePaymentMode: {
+      type: String,
+      enum: ['Cash', 'COD', 'GPay', 'Card', 'UPI', 'Cheque', 'Bank Transfer (NEFT/RTGS)', ''],
+      default: '',
+      trim: true,
+    },
+    advancePaymentTime: {
+      type: String,
+      trim: true,
+      default: '',
     },
     paymentMode: {
       type: String,

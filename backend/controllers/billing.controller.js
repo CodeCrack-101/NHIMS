@@ -82,6 +82,9 @@ export const createBillController = async (req, res, next) => {
       billerName,
       invoiceDate,
       paymentTime,
+      advanceAmount,
+      advancePaymentMode,
+      advancePaymentTime,
     } = req.body
 
     const headerIdempotencyKey = req.headers['x-idempotency-key']
@@ -100,6 +103,9 @@ export const createBillController = async (req, res, next) => {
       paymentStatus: paymentStatus || 'PAID',
       paymentMode: paymentMode || 'Cash',
       paymentTime: paymentTime || '',
+      advanceAmount: Number(advanceAmount) || 0,
+      advancePaymentMode: advancePaymentMode || paymentMode || 'Cash',
+      advancePaymentTime: advancePaymentTime || paymentTime || '',
       billerName: enforcedBillerName,
       invoiceDate,
       userId: req.user.id,

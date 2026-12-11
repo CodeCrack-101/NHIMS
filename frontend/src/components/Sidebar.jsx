@@ -194,6 +194,39 @@ export function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }) {
           </span>
         </NavLink>
 
+        <NavLink
+          to="/advance-users"
+          onClick={handleNavClick}
+          className={({ isActive }) =>
+            `sidebar-nav-item ${isActive ? 'active' : ''}`
+          }
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+          </svg>
+          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+            <span>Advance Users</span>
+            <span style={{
+              fontSize: '10px',
+              padding: '2px 6px',
+              borderRadius: '999px',
+              backgroundColor: '#fef3c7',
+              color: '#92400e',
+              fontWeight: '800',
+              lineHeight: 1,
+            }}>Adv</span>
+          </span>
+        </NavLink>
+
         {/* The following modules are locked for employees */}
         {!isEmployee && (
           <>

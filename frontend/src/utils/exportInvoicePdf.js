@@ -606,6 +606,10 @@ export const downloadInvoicePdf = async (invoice) => {
   doc.save(`${invoice.invoiceNumber}.pdf`)
 }
 
+const isMobileDevice = () =>
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 1 && window.innerWidth < 1024)
+
 /**
  * 3. BROWSER PRINT / THERMAL PRINTER: 4 x 10 Inches Dynamic Adaptive Engine
  */
@@ -616,6 +620,18 @@ export const printInvoiceDocument = async (invoice) => {
 
   const blob = doc.output('blob')
   const blobUrl = URL.createObjectURL(blob)
+
+  // Mobile browsers cannot print PDF blobs inside a 0x0 iframe (they print the
+  // mobile viewport instead). Open the PDF in a new tab so the phone's native
+  // PDF viewer/print service preserves the exact 4-inch paper width.
+  if (isMobileDevice()) {
+    const win = window.open(blobUrl, '_blank')
+    if (!win) {
+      doc.save(`${invoice.invoiceNumber || 'invoice'}.pdf`)
+    }
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000)
+    return
+  }
 
   let printIframe = document.getElementById('invoice-print-frame')
   if (!printIframe) {

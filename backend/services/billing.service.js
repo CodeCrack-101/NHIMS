@@ -173,6 +173,9 @@ export const createBillTransaction = async ({
   paymentStatus = 'PAID',
   paymentMode = 'Cash',
   paymentTime = '',
+  advanceAmount = 0,
+  advancePaymentMode = '',
+  advancePaymentTime = '',
   idempotencyKey = null,
   billerName = '',
   invoiceDate = null,
@@ -496,6 +499,25 @@ export const createBillTransaction = async ({
         }
       }
 
+      const normalizedStatus = ['PAID', 'UNPAID', 'ADVANCE'].includes(String(paymentStatus).toUpperCase())
+        ? String(paymentStatus).toUpperCase()
+        : 'PAID'
+      let cleanAdvanceAmount = 0
+      let computedRemainingAmount = 0
+      if (normalizedStatus === 'ADVANCE') {
+        cleanAdvanceAmount = Number(advanceAmount) || 0
+        if (cleanAdvanceAmount <= 0 || cleanAdvanceAmount >= finalTotal) {
+          throw new AppError(
+            'Advance amount must be greater than 0 and less than final total.',
+            400,
+            'INVALID_ADVANCE_AMOUNT'
+          )
+        }
+        computedRemainingAmount = Math.max(0, Number((finalTotal - cleanAdvanceAmount).toFixed(2)))
+      } else if (normalizedStatus === 'UNPAID') {
+        computedRemainingAmount = finalTotal
+      }
+
       const invoiceDocData = {
         invoiceNumber,
         customerName: cleanName,
@@ -511,11 +533,13 @@ export const createBillTransaction = async ({
         taxRate: cleanTaxRate,
         taxAmount: computedTaxAmount,
         finalTotal,
-        paymentStatus: ['PAID', 'UNPAID'].includes(String(paymentStatus).toUpperCase())
-          ? String(paymentStatus).toUpperCase()
-          : 'PAID',
+        paymentStatus: normalizedStatus,
         paymentMode: String(paymentMode || 'Cash').trim(),
         paymentTime: String(paymentTime || '').trim(),
+        advanceAmount: cleanAdvanceAmount,
+        remainingAmount: computedRemainingAmount,
+        advancePaymentMode: normalizedStatus === 'ADVANCE' ? String(advancePaymentMode || paymentMode || 'Cash').trim() : '',
+        advancePaymentTime: normalizedStatus === 'ADVANCE' ? String(advancePaymentTime || paymentTime || '').trim() : '',
         billerName: String(billerName || '').trim(),
         createdBy: userId,
       }
@@ -778,8 +802,8 @@ export const updateInvoicePaymentStatus = async (
   { createdByUserId = null } = {}
 ) => {
   const normalized = String(paymentStatus).toUpperCase()
-  if (!['PAID', 'UNPAID'].includes(normalized)) {
-    throw new AppError('Invalid payment status. Must be PAID or UNPAID.', 400, 'INVALID_PAYMENT_STATUS')
+  if (!['PAID', 'UNPAID', 'ADVANCE'].includes(normalized)) {
+    throw new AppError('Invalid payment status. Must be PAID, UNPAID, or ADVANCE.', 400, 'INVALID_PAYMENT_STATUS')
   }
 
   const existing = await Invoice.findById(invoiceId)
@@ -795,9 +819,17 @@ export const updateInvoicePaymentStatus = async (
     )
   }
 
+  const updateFields = { paymentStatus: normalized }
+  if (normalized === 'PAID') {
+    updateFields.remainingAmount = 0
+  } else if (normalized === 'UNPAID') {
+    updateFields.advanceAmount = 0
+    updateFields.remainingAmount = existing.finalTotal
+  }
+
   const invoice = await Invoice.findByIdAndUpdate(
     invoiceId,
-    { $set: { paymentStatus: normalized } },
+    { $set: updateFields },
     { new: true }
   ).populate('createdBy', 'fullName email role')
 

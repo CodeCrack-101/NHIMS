@@ -907,6 +907,10 @@ export const downloadGstInvoicePdf = async (invoice) => {
   doc.save(`GST_Invoice_${invoice.invoiceNumber}.pdf`)
 }
 
+const isMobileDevice = () =>
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 1 && window.innerWidth < 1024)
+
 export const printGstInvoiceDocument = async (invoice) => {
   if (!invoice) return
   const doc = await generateGstTaxInvoicePdfDoc(invoice)
@@ -914,6 +918,15 @@ export const printGstInvoiceDocument = async (invoice) => {
 
   const blob = doc.output('blob')
   const blobUrl = URL.createObjectURL(blob)
+
+  if (isMobileDevice()) {
+    const win = window.open(blobUrl, '_blank')
+    if (!win) {
+      doc.save(`${invoice.invoiceNumber || 'gst-invoice'}.pdf`)
+    }
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000)
+    return
+  }
 
   let printIframe = document.getElementById('gst-invoice-print-frame')
   if (!printIframe) {

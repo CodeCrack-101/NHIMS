@@ -118,6 +118,14 @@ function App() {
             }
           />
           <Route
+            path="/advance-users"
+            element={
+              <ProtectedRoute>
+                <InvoiceHistory defaultPaymentStatus="ADVANCE" />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/customers/:mobileNumber"
             element={
               <ProtectedRoute allowedRoles={['admin', 'manager']}>

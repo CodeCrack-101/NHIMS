@@ -27,7 +27,7 @@ const resolveEmployeeBillerName = (user) => {
   return stripped || raw
 }
 
-export function InvoiceHistory() {
+export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
   const { user } = useAuth()
   const { showToast } = useToast()
   const { trackDownload } = useDownloadProgress()
@@ -49,7 +49,7 @@ export function InvoiceHistory() {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [selectedCatalogue, setSelectedCatalogue] = useState('ALL')
-  const [selectedPaymentStatus, setSelectedPaymentStatus] = useState('ALL')
+  const [selectedPaymentStatus, setSelectedPaymentStatus] = useState(defaultPaymentStatus)
   const [selectedBiller, setSelectedBiller] = useState('ALL')
   const [billersList, setBillersList] = useState([])
   const [minPrice, setMinPrice] = useState('')
@@ -608,9 +608,9 @@ export function InvoiceHistory() {
                           borderRadius: '999px',
                           fontSize: '11px',
                           fontWeight: '700',
-                          backgroundColor: (inv.paymentStatus || 'PAID') === 'PAID' ? '#dcfce7' : '#fee2e2',
-                          color: (inv.paymentStatus || 'PAID') === 'PAID' ? '#166534' : '#991b1b',
-                          border: `1px solid ${(inv.paymentStatus || 'PAID') === 'PAID' ? '#86efac' : '#fca5a5'}`,
+                          backgroundColor: (inv.paymentStatus || 'PAID') === 'PAID' ? '#dcfce7' : inv.paymentStatus === 'ADVANCE' ? '#fef3c7' : '#fee2e2',
+                          color: (inv.paymentStatus || 'PAID') === 'PAID' ? '#166534' : inv.paymentStatus === 'ADVANCE' ? '#92400e' : '#991b1b',
+                          border: `1px solid ${(inv.paymentStatus || 'PAID') === 'PAID' ? '#86efac' : inv.paymentStatus === 'ADVANCE' ? '#fcd34d' : '#fca5a5'}`,
                         }}
                       >
                         <span
@@ -618,11 +618,16 @@ export function InvoiceHistory() {
                             width: '6px',
                             height: '6px',
                             borderRadius: '50%',
-                            backgroundColor: (inv.paymentStatus || 'PAID') === 'PAID' ? '#16a34a' : '#dc2626',
+                            backgroundColor: (inv.paymentStatus || 'PAID') === 'PAID' ? '#16a34a' : inv.paymentStatus === 'ADVANCE' ? '#d97706' : '#dc2626',
                           }}
                         ></span>
-                        {(inv.paymentStatus || 'PAID') === 'PAID' ? 'PAID' : 'UNPAID'}
+                        {(inv.paymentStatus || 'PAID') === 'PAID' ? 'PAID' : inv.paymentStatus === 'ADVANCE' ? 'ADVANCE' : 'UNPAID'}
                       </span>
+                      {inv.paymentStatus === 'ADVANCE' && (
+                        <div style={{ fontSize: '11px', marginTop: '4px', color: '#92400e', fontWeight: '600' }}>
+                          Adv: {formatINR(inv.advanceAmount || 0)} | Due: {formatINR(inv.remainingAmount || 0)}
+                        </div>
+                      )}
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       <div className="ih-actions" style={{ justifyContent: 'center' }}>
