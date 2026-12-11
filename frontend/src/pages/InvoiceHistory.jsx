@@ -1068,24 +1068,47 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
                         Advance Paid: <strong>{formatINR(editingInvoice.advanceAmount || 0)}</strong> | Remaining / Pending:{' '}
                         <strong style={{ color: '#b91c1c' }}>{formatINR(editingInvoice.remainingAmount || 0)}</strong>
                       </div>
-                      {editFormData.paymentStatus !== 'PAID' && (
-                        <button
-                          type="button"
-                          onClick={() => setEditFormData({ ...editFormData, paymentStatus: 'PAID' })}
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: '6px',
-                            border: 'none',
-                            backgroundColor: '#16a34a',
-                            color: '#ffffff',
-                            fontSize: '12px',
-                            fontWeight: '700',
-                            cursor: 'pointer',
-                          }}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', width: '100%' }}>
+                        <select
+                          className="billing-select"
+                          value={editFormData.paymentMode}
+                          onChange={(e) => setEditFormData({ ...editFormData, paymentMode: e.target.value })}
+                          style={{ padding: '5px 8px', fontSize: '12px', minWidth: '120px' }}
                         >
-                          Pay Remaining & Mark Full Paid
-                        </button>
-                      )}
+                          <option value="Cash">Cash</option>
+                          <option value="UPI">UPI</option>
+                          <option value="GPay">GPay</option>
+                          <option value="Card">Card</option>
+                          <option value="Cheque">Cheque</option>
+                          <option value="Bank Transfer (NEFT/RTGS)">Bank Transfer</option>
+                        </select>
+                        <input
+                          type="time"
+                          step="60"
+                          className="billing-text-input"
+                          value={editFormData.paymentTime || ''}
+                          onChange={(e) => setEditFormData({ ...editFormData, paymentTime: e.target.value })}
+                          style={{ padding: '5px 8px', fontSize: '12px', width: '115px' }}
+                        />
+                        {editFormData.paymentStatus !== 'PAID' && (
+                          <button
+                            type="button"
+                            onClick={() => setEditFormData({ ...editFormData, paymentStatus: 'PAID' })}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              backgroundColor: '#16a34a',
+                              color: '#ffffff',
+                              fontSize: '12px',
+                              fontWeight: '700',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Pay Remaining & Mark Full Paid
+                          </button>
+                        )}
+                      </div>
                     </div>
                   )}
                   <div className="discount-type-field">
