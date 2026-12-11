@@ -371,7 +371,7 @@ const generateInvoicePdfDoc = async (invoice) => {
   if (showGst) numSummaryLines++
 
   const summaryLineH = 4.8 * scale
-  const summaryBoxHeight = numSummaryLines * summaryLineH + 5.5
+  const summaryBoxHeight = numSummaryLines * summaryLineH + 5.5 + (isAdvance ? summaryLineH * 1.9 : 0)
   const footerNeededSpace = summaryBoxHeight + 35 // Summary + Signature + Terms (approx 65mm)
   const maxTableYOnLastPage = pageHeight - footerNeededSpace - 8
   const maxTableYOnContinuedPage = pageHeight - 16 // More space when continuing onto next page
@@ -625,7 +625,7 @@ const generateInvoicePdfDoc = async (invoice) => {
 
   if (invoice.note && String(invoice.note).trim()) {
     const noteY = stampY + stampH + 4 * scale
-    const maxNoteW = Math.max(40, summaryBoxX - marginX - 6)
+    const maxNoteW = Math.max(20, summaryBoxX - stampX - 4)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(6.5 * scale)
     doc.setTextColor(71, 85, 105)
