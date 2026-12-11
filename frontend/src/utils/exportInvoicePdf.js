@@ -371,7 +371,7 @@ const generateInvoicePdfDoc = async (invoice) => {
   if (showGst) numSummaryLines++
 
   const summaryLineH = 4.8 * scale
-  const summaryBoxHeight = numSummaryLines * summaryLineH + 5.5 + (isAdvance ? summaryLineH * 1.9 : 0)
+  const summaryBoxHeight = numSummaryLines * summaryLineH + 5.5 + (isAdvance ? summaryLineH * 2.5 : 0)
   const footerNeededSpace = summaryBoxHeight + 35 // Summary + Signature + Terms (approx 65mm)
   const maxTableYOnLastPage = pageHeight - footerNeededSpace - 8
   const maxTableYOnContinuedPage = pageHeight - 16 // More space when continuing onto next page
