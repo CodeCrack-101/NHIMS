@@ -47,7 +47,17 @@ export function Sidebar({ mobileOpen = false, onCloseMobile = () => {} }) {
           <div className="sidebar-brand-text">
             <span className="sidebar-brand-title">NH Wallpaper</span>
             {user?.fullName && (
-              <span className="sidebar-user-badge" title={user.fullName}>
+              <span
+                className="sidebar-user-badge"
+                title={user.fullName}
+                style={{
+                  whiteSpace: 'normal',
+                  wordBreak: 'break-word',
+                  lineHeight: 1.25,
+                  fontSize: '0.72rem',
+                  maxWidth: '100%',
+                }}
+              >
                 👤 {user.fullName}
               </span>
             )}
