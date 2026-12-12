@@ -172,3 +172,33 @@ export const getAttendanceLogs = async (req, res, next) => {
     next(error)
   }
 }
+
+export const updateAttendanceStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params
+    const { status, checkInTime } = req.body
+
+    if (!['P', 'A'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Status must be P or A.' })
+    }
+
+    const AttendanceRecord = getAttendanceRecordModel()
+    const updateData = { status }
+    if (checkInTime) {
+      updateData.checkInTime = new Date(checkInTime)
+    }
+
+    const updated = await AttendanceRecord.findByIdAndUpdate(id, updateData, { new: true }).lean()
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Attendance record not found.' })
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Updated ${updated.employeeName} to ${updated.status}.`,
+      data: updated,
+    })
+  } catch (error) {
+    next(error)
+  }
+}

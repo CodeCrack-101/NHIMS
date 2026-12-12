@@ -25,4 +25,9 @@ export const attendanceService = {
     const res = await api.get('/attendance/logs', { params })
     return res.data
   },
+
+  updateLogStatus: async (id, payload) => {
+    const res = await api.patch(`/attendance/logs/${id}`, payload)
+    return res.data
+  },
 }

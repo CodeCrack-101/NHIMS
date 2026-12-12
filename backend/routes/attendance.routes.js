@@ -5,6 +5,7 @@ import {
   deleteRegisteredEmployee,
   markAttendance,
   getAttendanceLogs,
+  updateAttendanceStatus,
 } from '../controllers/attendance.controller.js'
 
 const router = express.Router()
@@ -15,5 +16,6 @@ router.delete('/employees/:id', deleteRegisteredEmployee)
 
 router.post('/mark', markAttendance)
 router.get('/logs', getAttendanceLogs)
+router.patch('/logs/:id', updateAttendanceStatus)
 
 export default router

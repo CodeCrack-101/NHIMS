@@ -435,7 +435,32 @@ export default function AttendanceAdmin() {
                   <td>{log.department}</td>
                   <td>{log.date}</td>
                   <td>
-                    <span className="badge-p">{log.status}</span>
+                    <select
+                      value={log.status}
+                      onChange={async (e) => {
+                        const newStatus = e.target.value
+                        try {
+                          const res = await attendanceService.updateLogStatus(log._id, { status: newStatus })
+                          if (res.success && res.data) {
+                            setLogs((prev) => prev.map((item) => (item._id === log._id ? res.data : item)))
+                          }
+                        } catch (err) {
+                          console.error('Failed to update status:', err)
+                        }
+                      }}
+                      style={{
+                        padding: '4px 8px',
+                        borderRadius: 999,
+                        fontWeight: 700,
+                        border: '1px solid #d1d5db',
+                        backgroundColor: log.status === 'P' ? '#dcfce7' : '#fee2e2',
+                        color: log.status === 'P' ? '#166534' : '#991b1b',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <option value="P">P</option>
+                      <option value="A">A</option>
+                    </select>
                   </td>
                   <td>
                     {new Date(log.checkInTime).toLocaleTimeString([], {
