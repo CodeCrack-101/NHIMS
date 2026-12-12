@@ -298,7 +298,8 @@ export default function AttendanceAdmin() {
 
         <div className="attendance-card">
           <h2 style={{ marginTop: 0, fontSize: '1.1rem' }}>Registered Employees ({employees.length})</h2>
-          <table className="attendance-table">
+          <div style={{ overflowX: 'auto', width: '100%' }}>
+        <table className="attendance-table">
             <thead>
               <tr>
                 <th>Photo</th>
@@ -327,6 +328,7 @@ export default function AttendanceAdmin() {
               ))}
             </tbody>
           </table>
+        </div>
         </div>
       </div>
 
@@ -396,6 +398,7 @@ export default function AttendanceAdmin() {
           </div>
         </div>
 
+        <div style={{ overflowX: 'auto', width: '100%' }}>
         <table className="attendance-table">
           <thead>
             <tr>
@@ -436,6 +439,7 @@ export default function AttendanceAdmin() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
       </main>
