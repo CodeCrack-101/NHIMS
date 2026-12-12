@@ -12,6 +12,7 @@ import reportsRoutes from './routes/reports.routes.js'
 import customerRoutes from './routes/customer.routes.js'
 import staffRoutes from './routes/staff.routes.js'
 import publicStockRoutes from './routes/publicStock.routes.js'
+import attendanceRoutes from './routes/attendance.routes.js'
 import { generalApiRateLimiter } from './middleware/rateLimit.middleware.js'
 import { errorHandler } from './middleware/error.middleware.js'
 import { AppError } from './utils/AppError.js'
@@ -67,6 +68,7 @@ app.use(
 )
 
 app.use(cookieParser())
+app.use('/api/attendance', express.json({ limit: '5mb' }), attendanceRoutes)
 app.use(express.json({ limit: '16kb' }))
 app.use(express.urlencoded({ extended: false, limit: '16kb' }))
 

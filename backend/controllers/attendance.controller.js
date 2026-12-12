@@ -1,0 +1,174 @@
+import { getEmployeeFaceModel } from '../models/EmployeeFace.js'
+import { getAttendanceRecordModel } from '../models/AttendanceRecord.js'
+import { uploadAttendancePhoto } from '../config/attendanceCloudinary.js'
+
+const getTodayDateString = () => {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+export const registerEmployeeFace = async (req, res, next) => {
+  try {
+    const { employeeId, name, department, faceDescriptor, photoBase64 } = req.body
+
+    if (!employeeId || !name || !Array.isArray(faceDescriptor) || faceDescriptor.length !== 128 || !photoBase64) {
+      return res.status(400).json({
+        success: false,
+        message: 'employeeId, name, 128-dim faceDescriptor, and photoBase64 are required.',
+      })
+    }
+
+    const EmployeeFace = getEmployeeFaceModel()
+    const existing = await EmployeeFace.findOne({ employeeId: employeeId.trim() })
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        message: `Employee ID "${employeeId}" is already registered.`,
+      })
+    }
+
+    const photoUrl = await uploadAttendancePhoto(photoBase64, employeeId.trim())
+
+    const employee = await EmployeeFace.create({
+      employeeId: employeeId.trim(),
+      name: name.trim(),
+      department: department?.trim() || 'Staff',
+      faceDescriptor,
+      photoUrl,
+    })
+
+    res.status(201).json({
+      success: true,
+      message: `${employee.name} registered successfully.`,
+      data: employee,
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getRegisteredEmployees = async (_req, res, next) => {
+  try {
+    const EmployeeFace = getEmployeeFaceModel()
+    const employees = await EmployeeFace.find({ isActive: true }).sort({ createdAt: -1 }).lean()
+
+    res.status(200).json({
+      success: true,
+      data: employees,
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const deleteRegisteredEmployee = async (req, res, next) => {
+  try {
+    const { id } = req.params
+    const EmployeeFace = getEmployeeFaceModel()
+    const deleted = await EmployeeFace.findByIdAndDelete(id)
+
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Employee not found.' })
+    }
+
+    res.status(200).json({ success: true, message: 'Employee removed.' })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const markAttendance = async (req, res, next) => {
+  try {
+    const { employeeId, confidence } = req.body
+
+    if (!employeeId) {
+      return res.status(400).json({ success: false, message: 'employeeId is required.' })
+    }
+
+    const EmployeeFace = getEmployeeFaceModel()
+    const AttendanceRecord = getAttendanceRecordModel()
+
+    const employee = await EmployeeFace.findOne({ employeeId: employeeId.trim(), isActive: true }).lean()
+    if (!employee) {
+      return res.status(404).json({ success: false, message: 'Registered employee not found.' })
+    }
+
+    const today = getTodayDateString()
+    const existing = await AttendanceRecord.findOne({ employeeId: employee.employeeId, date: today }).lean()
+
+    if (existing) {
+      return res.status(200).json({
+        success: true,
+        alreadyMarked: true,
+        timedOut: existing.status === 'A',
+        message: `${employee.name} is already marked ${existing.status} today.`,
+        data: existing,
+      })
+    }
+
+    const now = new Date()
+    const hour = now.getHours()
+
+    if (hour < 10) {
+      return res.status(200).json({
+        success: false,
+        tooEarly: true,
+        message: 'Attendance window opens at 10:00 AM.',
+      })
+    }
+
+    const isWithinWindow = hour === 10
+    const status = isWithinWindow ? 'P' : 'A'
+
+    const record = await AttendanceRecord.create({
+      employeeId: employee.employeeId,
+      employeeName: employee.name,
+      department: employee.department,
+      date: today,
+      status,
+      checkInTime: now,
+      confidence: typeof confidence === 'number' ? confidence : 0,
+    })
+
+    res.status(201).json({
+      success: true,
+      alreadyMarked: false,
+      timedOut: !isWithinWindow,
+      message: isWithinWindow
+        ? `${employee.name} marked P!`
+        : `Time out! ${employee.name} marked A (after 11:00 AM).`,
+      data: record,
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export const getAttendanceLogs = async (req, res, next) => {
+  try {
+    const { date, from, to, employeeId } = req.query
+    const AttendanceRecord = getAttendanceRecordModel()
+
+    const filter = {}
+    if (from || to) {
+      filter.date = {}
+      if (from) filter.date.$gte = from
+      if (to) filter.date.$lte = to
+    } else if (date) {
+      filter.date = date
+    }
+    if (employeeId) filter.employeeId = employeeId
+
+    const records = await AttendanceRecord.find(filter).sort({ checkInTime: -1 }).limit(500).lean()
+
+    res.status(200).json({
+      success: true,
+      data: records,
+    })
+  } catch (error) {
+    next(error)
+  }
+}

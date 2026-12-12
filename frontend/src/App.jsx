@@ -9,6 +9,8 @@ import { ForgotPassword } from './pages/ForgotPassword.jsx'
 import { ResetPassword } from './pages/ResetPassword.jsx'
 import { Dashboard } from './pages/Dashboard.jsx'
 import { InvoiceHistory } from './pages/InvoiceHistory.jsx'
+import AttendanceScan from './pages/AttendanceScan.jsx'
+import AttendanceAdmin from './pages/AttendanceAdmin.jsx'
 
 function App() {
   return (
@@ -155,6 +157,22 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/attendance"
+            element={
+              <ProtectedRoute>
+                <AttendanceScan />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/attendance-admin"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'manager']}>
+                <AttendanceAdmin />
               </ProtectedRoute>
             }
           />
