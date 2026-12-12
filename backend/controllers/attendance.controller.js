@@ -202,3 +202,19 @@ export const updateAttendanceStatus = async (req, res, next) => {
     next(error)
   }
 }
+
+export const deleteAttendanceLog = async (req, res, next) => {
+  try {
+    const { id } = req.params
+    const AttendanceRecord = getAttendanceRecordModel()
+    const deleted = await AttendanceRecord.findByIdAndDelete(id)
+
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Attendance record not found.' })
+    }
+
+    res.status(200).json({ success: true, message: 'Attendance record deleted.' })
+  } catch (error) {
+    next(error)
+  }
+}

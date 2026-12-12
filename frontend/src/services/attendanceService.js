@@ -30,4 +30,9 @@ export const attendanceService = {
     const res = await api.patch(`/attendance/logs/${id}`, payload)
     return res.data
   },
+
+  deleteLog: async (id) => {
+    const res = await api.delete(`/attendance/logs/${id}`)
+    return res.data
+  },
 }

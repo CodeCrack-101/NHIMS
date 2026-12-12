@@ -418,12 +418,13 @@ export default function AttendanceAdmin() {
               <th>Date</th>
               <th>Status</th>
               <th>Check-In Time</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
             {filteredLogs.length === 0 ? (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', color: '#6b7280' }}>
+                <td colSpan={7} style={{ textAlign: 'center', color: '#6b7280' }}>
                   No records found.
                 </td>
               </tr>
@@ -468,6 +469,32 @@ export default function AttendanceAdmin() {
                       minute: '2-digit',
                       second: '2-digit',
                     })}
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const res = await attendanceService.deleteLog(log._id)
+                          if (res.success) {
+                            setLogs((prev) => prev.filter((item) => item._id !== log._id))
+                          }
+                        } catch (err) {
+                          console.error('Failed to delete log:', err)
+                        }
+                      }}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 6,
+                        border: 'none',
+                        backgroundColor: '#fee2e2',
+                        color: '#b91c1c',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Delete
+                    </button>
                   </td>
                 </tr>
               ))
