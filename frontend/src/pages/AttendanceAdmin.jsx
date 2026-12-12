@@ -333,16 +333,22 @@ export default function AttendanceAdmin() {
       </div>
 
       <div className="attendance-card" style={{ marginTop: 24 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
           <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Attendance Register ({filteredLogs.length})</h2>
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+
+          {/* Row 1: Search */}
+          <div>
             <input
               type="text"
               placeholder="Search by name or ID..."
               value={searchName}
               onChange={(e) => setSearchName(e.target.value)}
-              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db', minWidth: 180 }}
+              style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d1d5db', width: '100%', maxWidth: 400, boxSizing: 'border-box' }}
             />
+          </div>
+
+          {/* Row 2: Date Filter */}
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
             <input
               type="date"
               value={fromDate}
@@ -379,6 +385,10 @@ export default function AttendanceAdmin() {
                 All Dates
               </button>
             )}
+          </div>
+
+          {/* Row 3: Download */}
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
             <button
               type="button"
               className="btn-pill"
