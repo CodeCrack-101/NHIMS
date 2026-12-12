@@ -333,78 +333,78 @@ export default function AttendanceAdmin() {
       </div>
 
       <div className="attendance-card" style={{ marginTop: 24 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
           <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Attendance Register ({filteredLogs.length})</h2>
 
-          {/* Row 1: Search */}
-          <div>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            {/* Search */}
             <input
               type="text"
               placeholder="Search by name or ID..."
               value={searchName}
               onChange={(e) => setSearchName(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d1d5db', width: '100%', maxWidth: 400, boxSizing: 'border-box' }}
+              style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d1d5db', minWidth: 200, boxSizing: 'border-box' }}
             />
-          </div>
 
-          {/* Row 2: Date Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <input
-              type="date"
-              value={fromDate}
-              title="From Date"
-              onChange={(e) => {
-                const val = e.target.value
-                setFromDate(val)
-                fetchLogs(val, toDate)
-              }}
-              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db' }}
-            />
-            <span style={{ fontSize: '0.85rem', color: '#6b7280' }}>to</span>
-            <input
-              type="date"
-              value={toDate}
-              title="To Date"
-              onChange={(e) => {
-                const val = e.target.value
-                setToDate(val)
-                fetchLogs(fromDate, val)
-              }}
-              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db' }}
-            />
-            {(fromDate || toDate) && (
+            {/* Date Filter */}
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <input
+                type="date"
+                value={fromDate}
+                title="From Date"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setFromDate(val)
+                  fetchLogs(val, toDate)
+                }}
+                style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db' }}
+              />
+              <span style={{ fontSize: '0.85rem', color: '#6b7280' }}>to</span>
+              <input
+                type="date"
+                value={toDate}
+                title="To Date"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setToDate(val)
+                  fetchLogs(fromDate, val)
+                }}
+                style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db' }}
+              />
+              {(fromDate || toDate) && (
+                <button
+                  type="button"
+                  className="btn-pill"
+                  onClick={() => {
+                    setFromDate('')
+                    setToDate('')
+                    fetchLogs('', '')
+                  }}
+                >
+                  All Dates
+                </button>
+              )}
+            </div>
+
+            {/* Download */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <button
                 type="button"
                 className="btn-pill"
-                onClick={() => {
-                  setFromDate('')
-                  setToDate('')
-                  fetchLogs('', '')
-                }}
+                onClick={handleExportExcel}
+                disabled={filteredLogs.length === 0}
               >
-                All Dates
+                Excel (CSV)
               </button>
-            )}
-          </div>
-
-          {/* Row 3: Download */}
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-            <button
-              type="button"
-              className="btn-pill"
-              onClick={handleExportExcel}
-              disabled={filteredLogs.length === 0}
-            >
-              Excel (CSV)
-            </button>
-            <button
-              type="button"
-              className="btn-pill"
-              onClick={handleExportPdf}
-              disabled={filteredLogs.length === 0}
-            >
-              PDF
-            </button>
+              <button
+                type="button"
+                className="btn-pill"
+                onClick={handleExportPdf}
+                disabled={filteredLogs.length === 0}
+              >
+                PDF
+              </button>
+            </div>
           </div>
         </div>
 
