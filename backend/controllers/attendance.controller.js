@@ -101,8 +101,8 @@ export const markAttendance = async (req, res, next) => {
 
     const now = new Date()
     const totalMinutes = now.getHours() * 60 + now.getMinutes()
-    const isMorningWindow = totalMinutes >= 10 * 60 && totalMinutes <= 10 * 60 + 30
-    const isCheckoutWindow = totalMinutes >= 20 * 60 && totalMinutes <= 23 * 60
+    const isOnTime = totalMinutes <= 10 * 60 + 30
+    const isCheckoutWindow = totalMinutes >= 20 * 60
 
     if (isCheckoutWindow) {
       if (existing) {
@@ -159,15 +159,7 @@ export const markAttendance = async (req, res, next) => {
       })
     }
 
-    if (totalMinutes < 10 * 60) {
-      return res.status(200).json({
-        success: false,
-        tooEarly: true,
-        message: 'Attendance window opens at 10:00 AM.',
-      })
-    }
-
-    const status = isMorningWindow ? 'P' : 'A'
+    const status = isOnTime ? 'P' : 'L'
 
     const record = await AttendanceRecord.create({
       employeeId: employee.employeeId,
@@ -182,10 +174,10 @@ export const markAttendance = async (req, res, next) => {
     res.status(201).json({
       success: true,
       alreadyMarked: false,
-      timedOut: !isMorningWindow,
-      message: isMorningWindow
+      timedOut: !isOnTime,
+      message: isOnTime
         ? `${employee.name} marked P!`
-        : `Time out! ${employee.name} marked A (after 10:30 AM).`,
+        : `${employee.name} marked L (Late) at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`,
       data: record,
     })
   } catch (error) {
@@ -224,8 +216,8 @@ export const updateAttendanceStatus = async (req, res, next) => {
     const { id } = req.params
     const { status, checkInTime } = req.body
 
-    if (!['P', 'A'].includes(status)) {
-      return res.status(400).json({ success: false, message: 'Status must be P or A.' })
+    if (!['P', 'A', 'L'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Status must be P, A, or L.' })
     }
 
     const AttendanceRecord = getAttendanceRecordModel()

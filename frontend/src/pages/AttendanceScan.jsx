@@ -187,12 +187,14 @@ export default function AttendanceScan() {
           })
         } else {
           setScanStatus({
-            type: markedStatus === 'A' ? 'error' : 'success',
+            type: markedStatus === 'A' ? 'error' : markedStatus === 'L' ? 'warning' : 'success',
             message: res.alreadyMarked
               ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Already marked ${markedStatus} today at ${timeStr}`
-              : markedStatus === 'A'
-                ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Time Out! Marked A at ${timeStr}`
-                : `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked P at ${timeStr}`,
+              : markedStatus === 'L'
+                ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked L (Late) at ${timeStr}`
+                : markedStatus === 'A'
+                  ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked A at ${timeStr}`
+                  : `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked P at ${timeStr}`,
           })
         }
 
@@ -218,7 +220,7 @@ export default function AttendanceScan() {
       <div className="attendance-header">
         <h1>Face Recognition Attendance</h1>
         <span style={{ fontSize: '0.9rem', color: '#4b5563', fontWeight: 600 }}>
-          Check-in: 10:00 AM – 10:30 AM | Checkout: 8:00 PM – 11:00 PM | Date: {todayStr}
+          On-Time: Till 10:30 AM (P) | After 10:30 AM: Late (L) | Checkout: After 8:00 PM | Date: {todayStr}
         </span>
       </div>
 
@@ -256,7 +258,7 @@ export default function AttendanceScan() {
                       <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>{log.employeeId}</div>
                     </td>
                     <td>
-                      <span className={log.status === 'A' ? 'badge-a' : 'badge-p'}>{log.status}</span>
+                      <span className={log.status === 'P' ? 'badge-p' : 'badge-a'}>{log.status}</span>
                     </td>
                     <td>
                       {new Date(log.checkInTime).toLocaleTimeString([], {
