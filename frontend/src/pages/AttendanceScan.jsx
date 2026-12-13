@@ -186,12 +186,13 @@ export default function AttendanceScan() {
             message: `${matchedEmp.name} (${matchedEmp.employeeId}) — Already checked out today at ${outTimeStr}`,
           })
         } else {
+          const isLate = Boolean(res.data?.isLate || res.timedOut)
           setScanStatus({
-            type: markedStatus === 'A' ? 'error' : markedStatus === 'L' ? 'warning' : 'success',
+            type: markedStatus === 'A' ? 'error' : isLate ? 'warning' : 'success',
             message: res.alreadyMarked
-              ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Already marked ${markedStatus} today at ${timeStr}`
-              : markedStatus === 'L'
-                ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked L (Late) at ${timeStr}`
+              ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Already marked ${markedStatus}${isLate ? ' (Late)' : ''} today at ${timeStr}`
+              : isLate
+                ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked P (Late) at ${timeStr}`
                 : markedStatus === 'A'
                   ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked A at ${timeStr}`
                   : `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked P at ${timeStr}`,
@@ -258,7 +259,9 @@ export default function AttendanceScan() {
                       <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>{log.employeeId}</div>
                     </td>
                     <td>
-                      <span className={log.status === 'P' ? 'badge-p' : 'badge-a'}>{log.status}</span>
+                      <span className={log.status === 'P' ? 'badge-p' : 'badge-a'}>
+                        {log.status}{log.isLate ? ' (Late)' : ''}
+                      </span>
                     </td>
                     <td>
                       {new Date(log.checkInTime).toLocaleTimeString([], {

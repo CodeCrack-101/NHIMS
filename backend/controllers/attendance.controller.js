@@ -159,7 +159,8 @@ export const markAttendance = async (req, res, next) => {
       })
     }
 
-    const status = isOnTime ? 'P' : 'L'
+    const status = 'P'
+    const isLate = !isOnTime
 
     const record = await AttendanceRecord.create({
       employeeId: employee.employeeId,
@@ -167,6 +168,7 @@ export const markAttendance = async (req, res, next) => {
       department: employee.department,
       date: today,
       status,
+      isLate,
       checkInTime: now,
       confidence: typeof confidence === 'number' ? confidence : 0,
     })
@@ -174,10 +176,10 @@ export const markAttendance = async (req, res, next) => {
     res.status(201).json({
       success: true,
       alreadyMarked: false,
-      timedOut: !isOnTime,
+      timedOut: isLate,
       message: isOnTime
         ? `${employee.name} marked P!`
-        : `${employee.name} marked L (Late) at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`,
+        : `${employee.name} marked P (Late) at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`,
       data: record,
     })
   } catch (error) {

@@ -26,6 +26,10 @@ const attendanceRecordSchema = new mongoose.Schema(
       enum: ['P', 'A', 'L'],
       default: 'P',
     },
+    isLate: {
+      type: Boolean,
+      default: false,
+    },
     checkInTime: {
       type: Date,
       required: true,
