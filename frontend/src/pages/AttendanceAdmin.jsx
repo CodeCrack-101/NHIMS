@@ -15,12 +15,14 @@ export default function AttendanceAdmin() {
   const [submitting, setSubmitting] = useState(false)
   const [feedback, setFeedback] = useState(null)
 
-  const todayStr = new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const [employees, setEmployees] = useState([])
   const [logs, setLogs] = useState([])
   const [fromDate, setFromDate] = useState(todayStr)
   const [toDate, setToDate] = useState(todayStr)
   const [searchName, setSearchName] = useState('')
+  const [statusFilter, setStatusFilter] = useState('ALL')
 
   const fetchEmployees = async () => {
     try {
@@ -144,11 +146,13 @@ export default function AttendanceAdmin() {
   }
 
   const filteredLogs = logs.filter((log) => {
+    if (statusFilter !== 'ALL' && log.status !== statusFilter) return false
     if (!searchName.trim()) return true
     const q = searchName.trim().toLowerCase()
     return (
-      log.employeeName?.toLowerCase().includes(q) ||
-      log.employeeId?.toLowerCase().includes(q)
+      String(log.employeeName || '').toLowerCase().includes(q) ||
+      String(log.employeeId || '').toLowerCase().includes(q) ||
+      String(log.department || '').toLowerCase().includes(q)
     )
   })
 
@@ -340,11 +344,24 @@ export default function AttendanceAdmin() {
             {/* Search */}
             <input
               type="text"
-              placeholder="Search by name or ID..."
+              placeholder="Search by name, ID, or dept..."
               value={searchName}
               onChange={(e) => setSearchName(e.target.value)}
               style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid #d1d5db', minWidth: 200, boxSizing: 'border-box' }}
             />
+
+            {/* Status Filter */}
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              title="Filter by Status"
+              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db', backgroundColor: '#fff' }}
+            >
+              <option value="ALL">All Status</option>
+              <option value="P">Present (P)</option>
+              <option value="L">Late (L)</option>
+              <option value="A">Absent (A)</option>
+            </select>
 
             {/* Date Filter */}
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
@@ -418,13 +435,14 @@ export default function AttendanceAdmin() {
               <th>Date</th>
               <th>Status</th>
               <th>Check-In Time</th>
+              <th>Check-Out Time</th>
               <th>Action</th>
             </tr>
           </thead>
           <tbody>
             {filteredLogs.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ textAlign: 'center', color: '#6b7280' }}>
+                <td colSpan={8} style={{ textAlign: 'center', color: '#6b7280' }}>
                   No records found.
                 </td>
               </tr>
@@ -454,12 +472,13 @@ export default function AttendanceAdmin() {
                         borderRadius: 999,
                         fontWeight: 700,
                         border: '1px solid #d1d5db',
-                        backgroundColor: log.status === 'P' ? '#dcfce7' : '#fee2e2',
-                        color: log.status === 'P' ? '#166534' : '#991b1b',
+                        backgroundColor: log.status === 'P' ? '#dcfce7' : log.status === 'L' ? '#fef3c7' : '#fee2e2',
+                        color: log.status === 'P' ? '#166534' : log.status === 'L' ? '#92400e' : '#991b1b',
                         cursor: 'pointer',
                       }}
                     >
                       <option value="P">P</option>
+                      <option value="L">L</option>
                       <option value="A">A</option>
                     </select>
                   </td>
@@ -469,6 +488,15 @@ export default function AttendanceAdmin() {
                       minute: '2-digit',
                       second: '2-digit',
                     })}
+                  </td>
+                  <td>
+                    {log.checkOutTime
+                      ? new Date(log.checkOutTime).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          second: '2-digit',
+                        })
+                      : '—'}
                   </td>
                   <td>
                     <button
