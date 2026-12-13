@@ -97,7 +97,57 @@ export const markAttendance = async (req, res, next) => {
     }
 
     const today = getTodayDateString()
-    const existing = await AttendanceRecord.findOne({ employeeId: employee.employeeId, date: today }).lean()
+    const existing = await AttendanceRecord.findOne({ employeeId: employee.employeeId, date: today })
+
+    const now = new Date()
+    const totalMinutes = now.getHours() * 60 + now.getMinutes()
+    const isMorningWindow = totalMinutes >= 10 * 60 && totalMinutes <= 10 * 60 + 30
+    const isCheckoutWindow = totalMinutes >= 20 * 60 && totalMinutes <= 23 * 60
+
+    if (isCheckoutWindow) {
+      if (existing) {
+        if (existing.checkOutTime) {
+          return res.status(200).json({
+            success: true,
+            alreadyMarked: true,
+            alreadyCheckedOut: true,
+            timedOut: existing.status === 'A',
+            message: `${employee.name} already checked out today.`,
+            data: existing,
+          })
+        }
+
+        existing.checkOutTime = now
+        await existing.save()
+
+        return res.status(200).json({
+          success: true,
+          checkedOut: true,
+          timedOut: existing.status === 'A',
+          message: `${employee.name} checked out successfully!`,
+          data: existing,
+        })
+      }
+
+      const record = await AttendanceRecord.create({
+        employeeId: employee.employeeId,
+        employeeName: employee.name,
+        department: employee.department,
+        date: today,
+        status: 'A',
+        checkInTime: now,
+        checkOutTime: now,
+        confidence: typeof confidence === 'number' ? confidence : 0,
+      })
+
+      return res.status(201).json({
+        success: true,
+        checkedOut: true,
+        timedOut: true,
+        message: `No morning check-in! ${employee.name} marked A & checked out.`,
+        data: record,
+      })
+    }
 
     if (existing) {
       return res.status(200).json({
@@ -109,10 +159,7 @@ export const markAttendance = async (req, res, next) => {
       })
     }
 
-    const now = new Date()
-    const hour = now.getHours()
-
-    if (hour < 10) {
+    if (totalMinutes < 10 * 60) {
       return res.status(200).json({
         success: false,
         tooEarly: true,
@@ -120,8 +167,7 @@ export const markAttendance = async (req, res, next) => {
       })
     }
 
-    const isWithinWindow = hour === 10
-    const status = isWithinWindow ? 'P' : 'A'
+    const status = isMorningWindow ? 'P' : 'A'
 
     const record = await AttendanceRecord.create({
       employeeId: employee.employeeId,
@@ -136,10 +182,10 @@ export const markAttendance = async (req, res, next) => {
     res.status(201).json({
       success: true,
       alreadyMarked: false,
-      timedOut: !isWithinWindow,
-      message: isWithinWindow
+      timedOut: !isMorningWindow,
+      message: isMorningWindow
         ? `${employee.name} marked P!`
-        : `Time out! ${employee.name} marked A (after 11:00 AM).`,
+        : `Time out! ${employee.name} marked A (after 10:30 AM).`,
       data: record,
     })
   } catch (error) {

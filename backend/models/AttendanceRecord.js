@@ -30,6 +30,10 @@ const attendanceRecordSchema = new mongoose.Schema(
       type: Date,
       required: true,
     },
+    checkOutTime: {
+      type: Date,
+      default: null,
+    },
     confidence: {
       type: Number,
       default: 0,

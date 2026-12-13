@@ -167,14 +167,34 @@ export default function AttendanceScan() {
         }
 
         const markedStatus = res.data?.status || (res.timedOut ? 'A' : 'P')
-        setScanStatus({
-          type: markedStatus === 'A' ? 'error' : 'success',
-          message: res.alreadyMarked
-            ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Already marked ${markedStatus} today at ${timeStr}`
-            : markedStatus === 'A'
-              ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Time Out! Marked A at ${timeStr}`
-              : `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked P at ${timeStr}`,
-        })
+        if (res.checkedOut) {
+          const outTimeStr = new Date(res.data?.checkOutTime || Date.now()).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+          setScanStatus({
+            type: 'success',
+            message: `${matchedEmp.name} (${matchedEmp.employeeId}) — Checked out at ${outTimeStr} (${markedStatus})`,
+          })
+        } else if (res.alreadyCheckedOut) {
+          const outTimeStr = new Date(res.data?.checkOutTime || Date.now()).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+          setScanStatus({
+            type: 'warning',
+            message: `${matchedEmp.name} (${matchedEmp.employeeId}) — Already checked out today at ${outTimeStr}`,
+          })
+        } else {
+          setScanStatus({
+            type: markedStatus === 'A' ? 'error' : 'success',
+            message: res.alreadyMarked
+              ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Already marked ${markedStatus} today at ${timeStr}`
+              : markedStatus === 'A'
+                ? `${matchedEmp.name} (${matchedEmp.employeeId}) — Time Out! Marked A at ${timeStr}`
+                : `${matchedEmp.name} (${matchedEmp.employeeId}) — Marked P at ${timeStr}`,
+          })
+        }
 
         await loadTodayLogs()
       } catch (err) {
@@ -198,7 +218,7 @@ export default function AttendanceScan() {
       <div className="attendance-header">
         <h1>Face Recognition Attendance</h1>
         <span style={{ fontSize: '0.9rem', color: '#4b5563', fontWeight: 600 }}>
-          Window: 10:00 AM – 11:00 AM | Date: {todayStr}
+          Check-in: 10:00 AM – 10:30 AM | Checkout: 8:00 PM – 11:00 PM | Date: {todayStr}
         </span>
       </div>
 
@@ -224,7 +244,8 @@ export default function AttendanceScan() {
                 <tr>
                   <th>Employee</th>
                   <th>Status</th>
-                  <th>Time</th>
+                  <th>Check-In</th>
+                  <th>Check-Out</th>
                 </tr>
               </thead>
               <tbody>
@@ -242,6 +263,14 @@ export default function AttendanceScan() {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
+                    </td>
+                    <td>
+                      {log.checkOutTime
+                        ? new Date(log.checkOutTime).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : '—'}
                     </td>
                   </tr>
                 ))}
