@@ -647,10 +647,13 @@ export const searchAndListInvoices = async ({
     const cleanScopedBiller = String(scopedBillerName || '').trim()
     if (cleanScopedBiller) {
       const escapedScoped = cleanScopedBiller.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      filter.$or = [
-        { createdBy: new mongoose.Types.ObjectId(createdByUserId) },
-        { billerName: new RegExp(`^${escapedScoped}$`, 'i') },
-      ]
+      filter.$and = filter.$and || []
+      filter.$and.push({
+        $or: [
+          { createdBy: new mongoose.Types.ObjectId(createdByUserId) },
+          { billerName: new RegExp(`^${escapedScoped}$`, 'i') },
+        ],
+      })
     } else {
       filter.createdBy = new mongoose.Types.ObjectId(createdByUserId)
     }
@@ -688,7 +691,8 @@ export const searchAndListInvoices = async ({
       }
     }
 
-    filter.$or = orConditions
+    filter.$and = filter.$and || []
+    filter.$and.push({ $or: orConditions })
   }
 
   if (paymentStatus && paymentStatus !== 'ALL') {
@@ -878,10 +882,13 @@ export const getPendingAmountSummary = async ({ createdByUserId = null } = {}) =
     const cleanScopedBiller = String(scopedBillerName || '').trim()
     if (cleanScopedBiller) {
       const escapedScoped = cleanScopedBiller.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      filter.$or = [
-        { createdBy: new mongoose.Types.ObjectId(createdByUserId) },
-        { billerName: new RegExp(`^${escapedScoped}$`, 'i') },
-      ]
+      filter.$and = filter.$and || []
+      filter.$and.push({
+        $or: [
+          { createdBy: new mongoose.Types.ObjectId(createdByUserId) },
+          { billerName: new RegExp(`^${escapedScoped}$`, 'i') },
+        ],
+      })
     } else {
       filter.createdBy = new mongoose.Types.ObjectId(createdByUserId)
     }
