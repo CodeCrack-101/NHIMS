@@ -2868,7 +2868,10 @@ export function Billing() {
                     const q = pendingSearch.toLowerCase()
                     return (
                       (c.customerName || '').toLowerCase().includes(q) ||
-                      (c.mobileNumber || '').includes(q)
+                      (c.mobileNumber || '').includes(q) ||
+                      (c.invoices || []).some((inv) =>
+                        (inv.billerName || '').toLowerCase().includes(q)
+                      )
                     )
                   })
                   .map((c) => (
