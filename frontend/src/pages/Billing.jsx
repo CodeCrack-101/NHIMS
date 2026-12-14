@@ -447,7 +447,7 @@ export function Billing() {
         billingService
           .getPatternsByCatalogue(cat._id)
           .then((res) => {
-            const list = res.data?.data || []
+            const list = res.data?.data?.patterns || []
             return list.map((pat) => ({
               ...pat,
               catalogueId: cat._id,
@@ -991,7 +991,7 @@ export function Billing() {
         })
         if (!patternsByCatalogue[catId]) {
           billingService.getPatternsByCatalogue(catId).then((res) => {
-            const list = res.data?.data || []
+            const list = res.data?.data?.patterns || []
             setPatternsByCatalogue((prev) => ({ ...prev, [catId]: list }))
           }).catch(() => {})
         }
