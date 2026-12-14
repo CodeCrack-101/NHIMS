@@ -163,7 +163,7 @@ function App() {
           <Route
             path="/attendance"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowedRoles={['admin', 'manager']}>
                 <AttendanceScan />
               </ProtectedRoute>
             }
