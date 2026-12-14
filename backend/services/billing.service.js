@@ -638,12 +638,22 @@ export const searchAndListInvoices = async ({
   billerName = '',
   paymentStatus = '',
   createdByUserId = null,
+  scopedBillerName = '',
   page = 1,
   limit = 50,
 }) => {
   const filter = {}
   if (createdByUserId && mongoose.Types.ObjectId.isValid(createdByUserId)) {
-    filter.createdBy = new mongoose.Types.ObjectId(createdByUserId)
+    const cleanScopedBiller = String(scopedBillerName || '').trim()
+    if (cleanScopedBiller) {
+      const escapedScoped = cleanScopedBiller.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filter.$or = [
+        { createdBy: new mongoose.Types.ObjectId(createdByUserId) },
+        { billerName: new RegExp(`^${escapedScoped}$`, 'i') },
+      ]
+    } else {
+      filter.createdBy = new mongoose.Types.ObjectId(createdByUserId)
+    }
   }
   const q = String(search || '').trim()
 
@@ -865,7 +875,16 @@ export const updateInvoicePaymentStatus = async (
 export const getPendingAmountSummary = async ({ createdByUserId = null } = {}) => {
   const filter = { paymentStatus: 'UNPAID' }
   if (createdByUserId && mongoose.Types.ObjectId.isValid(createdByUserId)) {
-    filter.createdBy = new mongoose.Types.ObjectId(createdByUserId)
+    const cleanScopedBiller = String(scopedBillerName || '').trim()
+    if (cleanScopedBiller) {
+      const escapedScoped = cleanScopedBiller.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filter.$or = [
+        { createdBy: new mongoose.Types.ObjectId(createdByUserId) },
+        { billerName: new RegExp(`^${escapedScoped}$`, 'i') },
+      ]
+    } else {
+      filter.createdBy = new mongoose.Types.ObjectId(createdByUserId)
+    }
   }
   const pendingInvoices = await Invoice.find(filter)
     .sort({ invoiceDate: -1 })
