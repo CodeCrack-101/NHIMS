@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { billingService } from '../services/billingService.js'
+import { inventoryService } from '../services/inventoryService.js'
 import { formatCatalogueLabel } from '../services/catalogueService.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useToast } from '../context/ToastContext.jsx'
@@ -436,6 +437,22 @@ export function Billing() {
   // Billing rows
   const [rows, setRows] = useState(() => [createEmptyBillingRow()])
   const [rowErrors, setRowErrors] = useState({})
+  const [allPatterns, setAllPatterns] = useState([])
+
+  useEffect(() => {
+    let active = true
+    inventoryService
+      .searchRolls({ limit: 5000 })
+      .then((res) => {
+        if (!active) return
+        const items = res.data?.data?.items || res.data?.data || res.data?.items || []
+        if (Array.isArray(items)) setAllPatterns(items)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Discount state
   const [discountType, setDiscountType] = useState('PERCENTAGE') // 'PERCENTAGE' | 'FIXED'
@@ -918,10 +935,59 @@ export function Billing() {
     }
   }
 
-  // Handle Pattern Selection in a Row (with duplicate consolidation)
+  // Handle Pattern Selection in a Row (with duplicate consolidation & auto-catalogue selection)
   const handlePatternChange = async (rowId, selectedPatNumber) => {
     const targetRow = rows.find((r) => r.rowId === rowId)
-    if (!targetRow || !targetRow.catalogueId) return
+    if (!targetRow) return
+
+    if (!targetRow.catalogueId && selectedPatNumber && String(selectedPatNumber).includes('::')) {
+      const [catId, patNum] = String(selectedPatNumber).split('::')
+      const patObj = allPatterns.find(
+        (p) => String(p.catalogueId?._id || p.catalogueId) === catId && p.patternNumber === patNum
+      )
+      const catObj = catalogues.find((c) => String(c._id) === catId)
+      if (patObj) {
+        const catName = catObj?.name || patObj.catalogueName || patObj.catalogueId?.name || ''
+        const catSlug = catObj?.slug || patObj.catalogueSlug || patObj.catalogueId?.slug || ''
+        setRows((prev) =>
+          prev.map((r) =>
+            r.rowId === rowId
+              ? {
+                  ...r,
+                  catalogueId: catId,
+                  catalogueName: catName,
+                  catalogueSlug: catSlug,
+                  patternId: patObj._id || '',
+                  patternNumber: patObj.patternNumber,
+                  availableStock: patObj.quantity ?? 0,
+                  quantity: Math.min(Number(r.quantity) || 1, Math.max(1, patObj.quantity || 1)),
+                  rate: patObj.rate !== undefined && patObj.rate !== null ? patObj.rate : r.rate,
+                  imagePath: patObj.imagePath || '',
+                  isCustom: false,
+                }
+              : r
+          )
+        )
+        setRowErrors((prev) => {
+          const next = { ...prev }
+          if (next[rowId]) {
+            delete next[rowId].catalogue
+            delete next[rowId].pattern
+            if (Object.keys(next[rowId]).length === 0) delete next[rowId]
+          }
+          return next
+        })
+        if (!patternsByCatalogue[catId]) {
+          billingService.getPatternsByCatalogue(catId).then((res) => {
+            const list = res.data?.data || []
+            setPatternsByCatalogue((prev) => ({ ...prev, [catId]: list }))
+          }).catch(() => {})
+        }
+      }
+      return
+    }
+
+    if (!targetRow.catalogueId) return
 
     if (targetRow.isCustom || targetRow.catalogueId === 'CUSTOM') {
       setRows((prev) =>
@@ -1971,36 +2037,56 @@ export function Billing() {
                         <>
                           <SearchableSelect
                             value={row.patternNumber}
-                            disabled={!row.catalogueId || isLoadingPatterns}
+                            disabled={isLoadingPatterns}
                             onChange={(val) =>
                               handlePatternChange(row.rowId, val)
                             }
                             placeholder={
-                              !row.catalogueId
-                                ? 'Select catalogue first'
-                                : isLoadingPatterns
+                              isLoadingPatterns
                                 ? 'Loading patterns...'
                                 : 'Type or select pattern...'
                             }
                             hasError={Boolean(rErr.pattern)}
                             emptyText="No pattern found"
-                            options={catPatterns.map((pat) => {
-                              const outOfStock = pat.quantity <= 0
-                              return {
-                                value: pat.patternNumber,
-                                label: String(pat.patternNumber),
-                                searchKeywords: String(pat.patternNumber),
-                                disabled: outOfStock,
-                                badgeText: outOfStock
-                                  ? 'Out of Stock (0)'
-                                  : `Avail: ${pat.quantity}`,
-                                badgeTone: outOfStock
-                                  ? 'danger'
-                                  : pat.quantity < 10
-                                  ? 'warning'
-                                  : 'success',
-                              }
-                            })}
+                            options={
+                              !row.catalogueId
+                                ? allPatterns.map((pat) => {
+                                    const outOfStock = (pat.quantity ?? 0) <= 0
+                                    const cId = String(pat.catalogueId?._id || pat.catalogueId || '')
+                                    const cName = pat.catalogueName || pat.catalogueId?.name || ''
+                                    return {
+                                      value: `${cId}::${pat.patternNumber}`,
+                                      label: cName ? `${pat.patternNumber} (${cName})` : String(pat.patternNumber),
+                                      searchKeywords: `${pat.patternNumber} ${cName}`,
+                                      disabled: outOfStock,
+                                      badgeText: outOfStock
+                                        ? 'Out of Stock (0)'
+                                        : `Avail: ${pat.quantity}`,
+                                      badgeTone: outOfStock
+                                        ? 'danger'
+                                        : pat.quantity < 10
+                                        ? 'warning'
+                                        : 'success',
+                                    }
+                                  })
+                                : catPatterns.map((pat) => {
+                                    const outOfStock = pat.quantity <= 0
+                                    return {
+                                      value: pat.patternNumber,
+                                      label: String(pat.patternNumber),
+                                      searchKeywords: String(pat.patternNumber),
+                                      disabled: outOfStock,
+                                      badgeText: outOfStock
+                                        ? 'Out of Stock (0)'
+                                        : `Avail: ${pat.quantity}`,
+                                      badgeTone: outOfStock
+                                        ? 'danger'
+                                        : pat.quantity < 10
+                                        ? 'warning'
+                                        : 'success',
+                                    }
+                                  })
+                            }
                           />
                           {rErr.pattern && (
                             <span className="cell-err-text">{rErr.pattern}</span>
