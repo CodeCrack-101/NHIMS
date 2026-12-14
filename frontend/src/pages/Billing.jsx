@@ -440,19 +440,31 @@ export function Billing() {
   const [allPatterns, setAllPatterns] = useState([])
 
   useEffect(() => {
+    if (!catalogues || catalogues.length === 0) return
     let active = true
-    inventoryService
-      .searchRolls({ limit: 5000 })
-      .then((res) => {
-        if (!active) return
-        const items = res.data?.data?.items || res.data?.data || res.data?.items || []
-        if (Array.isArray(items)) setAllPatterns(items)
-      })
-      .catch(() => {})
+    Promise.all(
+      catalogues.map((cat) =>
+        billingService
+          .getPatternsByCatalogue(cat._id)
+          .then((res) => {
+            const list = res.data?.data || []
+            return list.map((pat) => ({
+              ...pat,
+              catalogueId: cat._id,
+              catalogueName: cat.name,
+              catalogueSlug: cat.slug,
+            }))
+          })
+          .catch(() => [])
+      )
+    ).then((results) => {
+      if (!active) return
+      setAllPatterns(results.flat())
+    })
     return () => {
       active = false
     }
-  }, [])
+  }, [catalogues])
 
   // Discount state
   const [discountType, setDiscountType] = useState('PERCENTAGE') // 'PERCENTAGE' | 'FIXED'
