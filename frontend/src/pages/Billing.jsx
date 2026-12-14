@@ -25,6 +25,7 @@ const createEmptyBillingRow = () => ({
   patternNumber: '',
   availableStock: 0,
   quantity: 1,
+  unit: 'Rolls',
   rate: 1250,
   imagePath: '',
   isCustom: false,
@@ -39,6 +40,7 @@ const createCustomBillingRow = () => ({
   patternNumber: '',
   availableStock: 999999,
   quantity: 1,
+  unit: 'Rolls',
   rate: 0,
   imagePath: '',
   isCustom: true,
@@ -441,6 +443,7 @@ export function Billing() {
 
   // GST State (Default 0, optional 18% or custom)
   const [taxRate, setTaxRate] = useState(0)
+  const [courierCharges, setCourierCharges] = useState('')
   const [paymentStatus, setPaymentStatus] = useState('PAID') // 'PAID' | 'UNPAID' | 'ADVANCE'
   const [advanceAmount, setAdvanceAmount] = useState('')
   const [note, setNote] = useState('')
@@ -1277,6 +1280,7 @@ export function Billing() {
     setDiscountType('PERCENTAGE')
     setDiscountValue('')
     setTaxRate(0)
+    setCourierCharges('')
     setPaymentStatus('PAID')
     setAdvanceAmount('')
     setNote('')
@@ -1321,7 +1325,8 @@ export function Billing() {
     const taxableSubtotal = round2(Math.max(0, subtotal - effectiveDiscount))
     const numericTaxRate = Math.max(0, Number(taxRate) || 0)
     const taxAmount = numericTaxRate > 0 ? round2((taxableSubtotal * numericTaxRate) / 100) : 0
-    const finalTotal = round2(taxableSubtotal + taxAmount)
+    const numericCourierCharges = round2(Math.max(0, Number(courierCharges) || 0))
+    const finalTotal = round2(taxableSubtotal + taxAmount + numericCourierCharges)
 
     return {
       totalItems,
@@ -1330,10 +1335,11 @@ export function Billing() {
       discountAmount: effectiveDiscount,
       taxRate: numericTaxRate,
       taxAmount,
+      courierCharges: numericCourierCharges,
       finalTotal,
       isDiscountExcessive,
     }
-  }, [rows, discountType, discountValue, taxRate])
+  }, [rows, discountType, discountValue, taxRate, courierCharges])
 
   // Validate Entire Bill Form before opening confirmation modal
   const validateBillingForm = () => {
@@ -1467,12 +1473,14 @@ export function Billing() {
           catalogueName: r.isCustom || r.catalogueId === 'CUSTOM' ? (r.catalogueName || 'Custom Item') : r.catalogueName,
           patternNumber: String(r.patternNumber || '').trim(),
           quantity: Number(r.quantity),
+          unit: r.unit || 'Rolls',
           rate: Number(r.rate),
           isCustom: Boolean(r.isCustom || r.catalogueId === 'CUSTOM'),
         })),
         discountType,
         discountValue: Number(discountValue) || 0,
         taxRate: Number(taxRate) || 0,
+        courierCharges: Number(courierCharges) || 0,
         paymentStatus,
         paymentMode,
         paymentTime: ['GPay', 'UPI', 'Card', 'Bank Transfer (NEFT/RTGS)'].includes(paymentMode) ? paymentTime : '',
@@ -2072,6 +2080,26 @@ export function Billing() {
                               rErr.quantity || exceedsStock ? 'input-err' : ''
                             }`}
                           />
+                          <select
+                            value={row.unit || 'Rolls'}
+                            onChange={(e) => {
+                              const newUnit = e.target.value
+                              setRows((prev) =>
+                                prev.map((r) =>
+                                  r.rowId === row.rowId ? { ...r, unit: newUnit } : r
+                                )
+                              )
+                            }}
+                            className="billing-select"
+                            style={{ width: '92px', minWidth: '84px', padding: '6px 8px', fontSize: '12.5px' }}
+                            title="Quantity Unit"
+                          >
+                            <option value="Rolls">Rolls</option>
+                            <option value="Sq.ft">Sq.ft</option>
+                            <option value="Box">Box</option>
+                            <option value="Catalogue">Catalogue</option>
+                            <option value="Sheet">Sheet</option>
+                          </select>
                           {!(row.isCustom || row.catalogueId === 'CUSTOM') && row.patternNumber && (
                             <span
                               className={`avail-stock-tag ${
@@ -2204,6 +2232,18 @@ export function Billing() {
             <div
               className="gst-configuration-row billing-payment-grid"
             >
+              <div className="discount-type-field" style={{ minWidth: 0 }}>
+                <label>Courier Charges (₹)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={courierCharges}
+                  onChange={(e) => setCourierCharges(e.target.value)}
+                  placeholder="₹0.00"
+                  className="billing-num-input"
+                />
+              </div>
               <div className="discount-type-field" style={{ minWidth: 0 }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap' }}>
                   <span>GST Tax</span>
@@ -2346,6 +2386,13 @@ export function Billing() {
               <div className="summary-line" style={{ color: '#0f172a' }}>
                 <span>GST ({calculations.taxRate}%):</span>
                 <strong>+ {formatINR(calculations.taxAmount)}</strong>
+              </div>
+            )}
+
+            {calculations.courierCharges > 0 && (
+              <div className="summary-line" style={{ color: '#0f172a' }}>
+                <span>Courier Charges:</span>
+                <strong>+ {formatINR(calculations.courierCharges)}</strong>
               </div>
             )}
 
@@ -3085,6 +3132,12 @@ export function Billing() {
                 <div className="confirm-row">
                   <span>GST ({calculations.taxRate}%):</span>
                   <strong>+ {formatINR(calculations.taxAmount)}</strong>
+                </div>
+              )}
+              {calculations.courierCharges > 0 && (
+                <div className="confirm-row">
+                  <span>Courier Charges:</span>
+                  <strong>+ {formatINR(calculations.courierCharges)}</strong>
                 </div>
               )}
               <div className="confirm-row confirm-row-final">

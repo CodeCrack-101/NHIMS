@@ -170,6 +170,7 @@ export const createBillTransaction = async ({
   discountType = 'PERCENTAGE',
   discountValue = 0,
   taxRate = 0,
+  courierCharges = 0,
   paymentStatus = 'PAID',
   paymentMode = 'Cash',
   paymentTime = '',
@@ -347,6 +348,7 @@ export const createBillTransaction = async ({
             patternNumber: reqItem.patternNumber,
             imagePath: '',
             quantity: reqItem.quantity,
+            unit: reqItem.unit || 'Rolls',
             rate: reqItem.rate,
             subtotal: itemSubtotal,
             isCustom: true,
@@ -438,6 +440,7 @@ export const createBillTransaction = async ({
           patternNumber: updatedInventory.patternNumber,
           imagePath: updatedInventory.imagePath || '',
           quantity: reqItem.quantity,
+          unit: reqItem.unit || 'Rolls',
           rate: reqItem.rate,
           subtotal: itemSubtotal,
         })
@@ -480,9 +483,10 @@ export const createBillTransaction = async ({
       }
 
       const cleanTaxRate = roundCurrency(Math.max(0, Number(taxRate) || 0))
+      const cleanCourierCharges = roundCurrency(Math.max(0, Number(courierCharges) || 0))
       const taxableAmount = roundCurrency(runningSubtotal - computedDiscountAmount)
       const computedTaxAmount = cleanTaxRate > 0 ? roundCurrency((taxableAmount * cleanTaxRate) / 100) : 0
-      const finalTotal = roundCurrency(taxableAmount + computedTaxAmount)
+      const finalTotal = roundCurrency(taxableAmount + computedTaxAmount + cleanCourierCharges)
 
       let parsedInvoiceDate = new Date()
       if (invoiceDate) {
@@ -533,6 +537,7 @@ export const createBillTransaction = async ({
         discountAmount: computedDiscountAmount,
         taxRate: cleanTaxRate,
         taxAmount: computedTaxAmount,
+        courierCharges: cleanCourierCharges,
         finalTotal,
         paymentStatus: normalizedStatus,
         paymentMode: String(paymentMode || 'Cash').trim(),
@@ -1054,6 +1059,7 @@ export const updateInvoiceAndAdjustStock = async (
     discountType,
     discountValue,
     taxRate,
+    courierCharges,
     invoiceDate,
     items: newItemsReq = [],
   },
@@ -1203,6 +1209,7 @@ export const updateInvoiceAndAdjustStock = async (
           patternNumber: it.patternNumber,
           imagePath: it.imagePath || '',
           quantity: q,
+          unit: it.unit || 'Rolls',
           rate: r,
           subtotal: itemSubtotal,
           isCustom: true,
@@ -1222,6 +1229,7 @@ export const updateInvoiceAndAdjustStock = async (
         patternNumber: it.patternNumber,
         imagePath: it.imagePath || '',
         quantity: q,
+        unit: it.unit || 'Rolls',
         rate: r,
         subtotal: itemSubtotal,
       })
@@ -1243,9 +1251,10 @@ export const updateInvoiceAndAdjustStock = async (
     }
 
     const cleanTaxRate = roundCurrency(Math.max(0, Number(taxRate) || 0))
+    const cleanCourierCharges = roundCurrency(Math.max(0, Number(courierCharges) || 0))
     const taxableAmount = roundCurrency(runningSubtotal - computedDiscountAmount)
     const computedTaxAmount = cleanTaxRate > 0 ? roundCurrency((taxableAmount * cleanTaxRate) / 100) : 0
-    const finalTotal = roundCurrency(taxableAmount + computedTaxAmount)
+    const finalTotal = roundCurrency(taxableAmount + computedTaxAmount + cleanCourierCharges)
 
     let parsedUpdateDate = existingInvoice.invoiceDate
     if (invoiceDate) {
@@ -1283,6 +1292,7 @@ export const updateInvoiceAndAdjustStock = async (
       discountAmount: computedDiscountAmount,
       taxRate: cleanTaxRate,
       taxAmount: computedTaxAmount,
+      courierCharges: cleanCourierCharges,
       finalTotal,
     }
 

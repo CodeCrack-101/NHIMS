@@ -37,6 +37,12 @@ const invoiceItemSchema = new mongoose.Schema(
       required: true,
       min: 1,
     },
+    unit: {
+      type: String,
+      enum: ['Rolls', 'Sq.ft', 'Box', 'Catalogue', 'Sheet'],
+      default: 'Rolls',
+      trim: true,
+    },
     rate: {
       type: Number,
       required: true,
@@ -133,6 +139,11 @@ const invoiceSchema = new mongoose.Schema(
       min: 0,
     },
     taxAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    courierCharges: {
       type: Number,
       default: 0,
       min: 0,
