@@ -203,7 +203,7 @@ export const seedInventoryController = async (req, res, next) => {
 export const getInventoryLogsController = async (req, res, next) => {
   try {
     const catalogue = await resolveCatalogueDoc(req.params.catalogueId)
-    const limit = Math.min(100, Number(req.query.limit) || 30)
+    const limit = Math.min(1000, Number(req.query.limit) || 200)
 
     const logs = await InventoryLog.find({ catalogueId: catalogue._id })
       .sort({ createdAt: -1 })
