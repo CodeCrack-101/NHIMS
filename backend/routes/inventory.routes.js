@@ -6,6 +6,7 @@ import {
   updatePatternQuantityController,
   seedInventoryController,
   getInventoryLogsController,
+  getAllInventoryLogsController,
   streamInventoryEventsController,
 } from '../controllers/inventory.controller.js'
 import { requireAuth, requireRoles } from '../middleware/auth.middleware.js'
@@ -28,6 +29,14 @@ router.post(
 
 // Global Roll Search by pattern number across all catalogues
 router.get('/search', requireAuth, searchGlobalRollsController)
+
+// Global Inventory Activity Logs (date-wise, added/deducted)
+router.get(
+  '/logs',
+  requireAuth,
+  requireRoles(ROLES.ADMIN, ROLES.MANAGER),
+  getAllInventoryLogsController
+)
 
 // Catalogue inventory & logs routes
 router.get('/:catalogueId', requireAuth, getInventoryByCatalogueController)

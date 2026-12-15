@@ -23,4 +23,6 @@ export const inventoryService = {
   seedInventory: (manifest = {}) => api.post('/inventory/seed', { manifest }),
   getInventoryLogs: (catalogueIdOrSlug, limit = 25) =>
     api.get(`/inventory/${encodeURIComponent(catalogueIdOrSlug)}/logs?limit=${limit}`),
+  getAllInventoryLogs: (params = {}) =>
+    api.get('/inventory/logs', { params }),
 }

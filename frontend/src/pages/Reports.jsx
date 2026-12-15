@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { reportsService } from '../services/reportsService.js'
 import { billingService } from '../services/billingService.js'
+import { inventoryService } from '../services/inventoryService.js'
 import { useToast } from '../context/ToastContext.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useDownloadProgress, ProgressButton } from '../context/DownloadProgressContext.jsx'
@@ -66,6 +67,75 @@ export function Reports() {
   const [archiveEndDate, setArchiveEndDate] = useState(() =>
     new Date().toISOString().slice(0, 10)
   )
+
+  // Stock Activity state
+  const [stockActivityLogs, setStockActivityLogs] = useState([])
+  const [stockActivitySummary, setStockActivitySummary] = useState({
+    count: 0,
+    totalAdded: 0,
+    totalDeducted: 0,
+    netChange: 0,
+  })
+  const [stockActivityLoading, setStockActivityLoading] = useState(false)
+  const [stockActivityType, setStockActivityType] = useState('ALL')
+  const [stockStartDate, setStockStartDate] = useState('')
+  const [stockEndDate, setStockEndDate] = useState('')
+
+  const loadStockActivity = useCallback(async () => {
+    setStockActivityLoading(true)
+    try {
+      const res = await inventoryService.getAllInventoryLogs({
+        startDate: stockStartDate || undefined,
+        endDate: stockEndDate || undefined,
+        activityType: stockActivityType,
+        limit: 1000,
+      })
+      setStockActivityLogs(res.data?.data?.logs || [])
+      setStockActivitySummary(
+        res.data?.data?.summary || { count: 0, totalAdded: 0, totalDeducted: 0, netChange: 0 }
+      )
+    } catch {
+      showToast({ type: 'error', title: 'Error', message: 'Failed to load stock activity.' })
+    } finally {
+      setStockActivityLoading(false)
+    }
+  }, [stockStartDate, stockEndDate, stockActivityType, showToast])
+
+  useEffect(() => {
+    if (activeTab === 'stock_activity') {
+      loadStockActivity()
+    }
+  }, [activeTab, loadStockActivity])
+
+  const handleDownloadStockActivityCsv = () => {
+    if (!stockActivityLogs.length) return
+    const headers = ['Date & Time', 'Catalogue', 'Pattern', 'Action', 'Previous Qty', 'Change', 'New Qty', 'Updated By', 'Reason']
+    const rows = stockActivityLogs.map((l) => {
+      const diff = (l.newQuantity ?? 0) - (l.previousQuantity ?? 0)
+      const action = diff > 0 ? 'ADDED' : diff < 0 ? 'DEDUCTED' : 'NO CHANGE'
+      return [
+        new Date(l.createdAt).toLocaleString('en-IN'),
+        l.catalogueId?.name || '',
+        l.patternNumber || '',
+        action,
+        l.previousQuantity ?? 0,
+        diff > 0 ? `+${diff}` : String(diff),
+        l.newQuantity ?? 0,
+        l.updatedBy?.fullName || l.updatedBy?.email || '',
+        (l.reason || '').replace(/"/g, '""'),
+      ]
+        .map((v) => `"${v}"`)
+        .join(',')
+    })
+    const csv = [headers.join(','), ...rows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `stock-activity-${stockStartDate || 'all'}-to-${stockEndDate || 'now'}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
   const [archivingLoading, setArchivingLoading] = useState(false)
   const [currentArchivePackage, setCurrentArchivePackage] = useState(null)
   const [verifiedArchive, setVerifiedArchive] = useState(null)
@@ -492,6 +562,7 @@ export function Reports() {
           { id: 'dates', label: '5. Date-wise' },
           { id: 'quarterly_archive', label: '6. Quarterly Archive' },
           { id: 'archive_history', label: '7. Archive History' },
+          { id: 'stock_activity', label: '8. Stock Activity' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -1053,6 +1124,141 @@ export function Reports() {
               )}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {activeTab === 'stock_activity' && (
+        <div className="reports-section-card">
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>From Date</label>
+                <input
+                  type="date"
+                  value={stockStartDate}
+                  onChange={(e) => setStockStartDate(e.target.value)}
+                  className="reports-input"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>To Date</label>
+                <input
+                  type="date"
+                  value={stockEndDate}
+                  onChange={(e) => setStockEndDate(e.target.value)}
+                  className="reports-input"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>Activity Type</label>
+                <select
+                  value={stockActivityType}
+                  onChange={(e) => setStockActivityType(e.target.value)}
+                  className="reports-input"
+                >
+                  <option value="ALL">All Activity</option>
+                  <option value="ADDED">Added Only (+)</option>
+                  <option value="DEDUCTED">Deducted / Not Added (-)</option>
+                </select>
+              </div>
+              <button
+                type="button"
+                className="reports-glass-btn"
+                onClick={() => {
+                  setStockStartDate('')
+                  setStockEndDate('')
+                  setStockActivityType('ALL')
+                }}
+              >
+                Reset
+              </button>
+            </div>
+            <button
+              type="button"
+              className="reports-glass-btn"
+              onClick={handleDownloadStockActivityCsv}
+              disabled={stockActivityLogs.length === 0}
+            >
+              Download CSV
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+            <div className="reports-metric-card">
+              <div className="metric-label">Total Entries</div>
+              <div className="metric-value">{stockActivitySummary.count}</div>
+            </div>
+            <div className="reports-metric-card">
+              <div className="metric-label">Total Added</div>
+              <div className="metric-value" style={{ color: '#16a34a' }}>+{stockActivitySummary.totalAdded}</div>
+            </div>
+            <div className="reports-metric-card">
+              <div className="metric-label">Total Deducted</div>
+              <div className="metric-value" style={{ color: '#dc2626' }}>-{stockActivitySummary.totalDeducted}</div>
+            </div>
+            <div className="reports-metric-card">
+              <div className="metric-label">Net Change</div>
+              <div className="metric-value">{stockActivitySummary.netChange >= 0 ? `+${stockActivitySummary.netChange}` : stockActivitySummary.netChange}</div>
+            </div>
+          </div>
+
+          {stockActivityLoading ? (
+            <TableSkeleton rows={6} cols={8} />
+          ) : (
+            <table className="reports-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Catalogue</th>
+                  <th>Pattern</th>
+                  <th>Action</th>
+                  <th>Prev Qty</th>
+                  <th>Change</th>
+                  <th>New Qty</th>
+                  <th>Updated By</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stockActivityLogs.map((log) => {
+                  const diff = (log.newQuantity ?? 0) - (log.previousQuantity ?? 0)
+                  const isAdded = diff > 0
+                  const isDeducted = diff < 0
+                  return (
+                    <tr key={log._id}>
+                      <td>{new Date(log.createdAt).toLocaleString('en-IN')}</td>
+                      <td>{log.catalogueId?.name || '—'}</td>
+                      <td><strong>{log.patternNumber}</strong></td>
+                      <td>
+                        <span style={{
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          background: isAdded ? '#dcfce7' : isDeducted ? '#fee2e2' : '#f1f5f9',
+                          color: isAdded ? '#166534' : isDeducted ? '#991b1b' : '#475569',
+                        }}>
+                          {isAdded ? 'ADDED' : isDeducted ? 'DEDUCTED' : 'NO CHANGE'}
+                        </span>
+                      </td>
+                      <td>{log.previousQuantity ?? 0}</td>
+                      <td style={{ fontWeight: 700, color: isAdded ? '#16a34a' : isDeducted ? '#dc2626' : '#64748b' }}>
+                        {diff > 0 ? `+${diff}` : diff}
+                      </td>
+                      <td>{log.newQuantity ?? 0}</td>
+                      <td>{log.updatedBy?.fullName || log.updatedBy?.email || '—'}</td>
+                      <td>{log.reason || '—'}</td>
+                    </tr>
+                  )
+                })}
+                {stockActivityLogs.length === 0 && (
+                  <tr>
+                    <td colSpan={9} className="text-center">No stock activity found for the selected filters.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
       )}
     </div>

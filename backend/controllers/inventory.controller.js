@@ -220,6 +220,67 @@ export const getInventoryLogsController = async (req, res, next) => {
   }
 }
 
+export const getAllInventoryLogsController = async (req, res, next) => {
+  try {
+    const { startDate, endDate, activityType = 'ALL', catalogueId, limit = 500 } = req.query
+    const filter = {}
+
+    if (catalogueId && catalogueId !== 'ALL') {
+      filter.catalogueId = catalogueId
+    }
+
+    if (startDate || endDate) {
+      filter.createdAt = {}
+      if (startDate) {
+        const start = new Date(`${startDate}T00:00:00.000+05:30`)
+        if (!Number.isNaN(start.getTime())) filter.createdAt.$gte = start
+      }
+      if (endDate) {
+        const end = new Date(`${endDate}T23:59:59.999+05:30`)
+        if (!Number.isNaN(end.getTime())) filter.createdAt.$lte = end
+      }
+      if (Object.keys(filter.createdAt).length === 0) delete filter.createdAt
+    }
+
+    const maxLimit = Math.min(2000, Math.max(1, Number(limit) || 500))
+    let logs = await InventoryLog.find(filter)
+      .sort({ createdAt: -1 })
+      .limit(maxLimit)
+      .populate('catalogueId', 'name slug')
+      .populate('updatedBy', 'fullName email role')
+      .lean()
+
+    if (activityType === 'ADDED') {
+      logs = logs.filter((l) => (l.newQuantity ?? 0) > (l.previousQuantity ?? 0))
+    } else if (activityType === 'DEDUCTED') {
+      logs = logs.filter((l) => (l.newQuantity ?? 0) < (l.previousQuantity ?? 0))
+    }
+
+    let totalAdded = 0
+    let totalDeducted = 0
+    for (const l of logs) {
+      const diff = (l.newQuantity ?? 0) - (l.previousQuantity ?? 0)
+      if (diff > 0) totalAdded += diff
+      else if (diff < 0) totalDeducted += Math.abs(diff)
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        logs,
+        summary: {
+          count: logs.length,
+          totalAdded,
+          totalDeducted,
+          netChange: totalAdded - totalDeducted,
+        },
+      },
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const streamInventoryEventsController = (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream')
   res.setHeader('Cache-Control', 'no-cache')
