@@ -374,6 +374,7 @@ export const listGstInvoices = async ({
       { 'billTo.firmName': regex },
       { 'billTo.contactNumber': regex },
       { 'billTo.gstin': regex },
+      { 'billTo.aadharNumber': regex },
       { 'items.itemName': regex },
       { 'items.patternNumber': regex },
       { 'items.catalogueName': regex },

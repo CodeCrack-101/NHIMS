@@ -359,9 +359,15 @@ export const generateGstTaxInvoicePdfDoc = async (inv) => {
       doc.text(`Contact No: ${inv.billTo?.contactNumber || 'N/A'}`, marginX + 3, billLine3)
 
       const billLine4 = billBoxHeight <= 28 ? currentY + 24.5 : currentY + 28.5
-      if (inv.billTo?.gstin) {
+      if (inv.billTo?.gstin && inv.billTo?.aadharNumber) {
+        doc.setFont('helvetica', 'bold')
+        doc.text(`GSTIN: ${inv.billTo.gstin}  |  Aadhar: ${inv.billTo.aadharNumber}`, marginX + 3, billLine4)
+      } else if (inv.billTo?.gstin) {
         doc.setFont('helvetica', 'bold')
         doc.text(`GSTIN Number: ${inv.billTo.gstin}`, marginX + 3, billLine4)
+      } else if (inv.billTo?.aadharNumber) {
+        doc.setFont('helvetica', 'bold')
+        doc.text(`Aadhar Number: ${inv.billTo.aadharNumber}`, marginX + 3, billLine4)
       } else {
         doc.setFont('helvetica', 'normal')
         doc.text(

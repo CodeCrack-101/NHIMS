@@ -154,6 +154,11 @@ const gstInvoiceSchema = new mongoose.Schema(
         uppercase: true,
         default: '',
       },
+      aadharNumber: {
+        type: String,
+        trim: true,
+        default: '',
+      },
     },
 
     // Ship To details (Can be same as Bill To)
@@ -197,6 +202,11 @@ const gstInvoiceSchema = new mongoose.Schema(
         type: String,
         trim: true,
         uppercase: true,
+        default: '',
+      },
+      aadharNumber: {
+        type: String,
+        trim: true,
         default: '',
       },
     },

@@ -62,6 +62,7 @@ export function GstBilling() {
   const [billToAddress, setBillToAddress] = useState('')
   const [billToContact, setBillToContact] = useState('')
   const [billToGstin, setBillToGstin] = useState('')
+  const [billToAadhar, setBillToAadhar] = useState('')
   const [billToState, setBillToState] = useState('33-Tamil Nadu')
 
   // Ship To (Same as Bill To checkbox)
@@ -357,6 +358,7 @@ export function GstBilling() {
           address: billToAddress,
           contactNumber: billToContact,
           gstin: billToGstin,
+          aadharNumber: billToAadhar,
           state: billToState,
           stateCode: billToState.split('-')[0],
         },
@@ -366,6 +368,7 @@ export function GstBilling() {
               address: billToAddress,
               contactNumber: billToContact,
               gstin: billToGstin,
+              aadharNumber: billToAadhar,
               state: billToState,
               stateCode: billToState.split('-')[0],
             }
@@ -374,6 +377,7 @@ export function GstBilling() {
               address: shipToAddress || billToAddress,
               contactNumber: shipToContact || billToContact,
               gstin: shipToGstin || billToGstin,
+              aadharNumber: billToAadhar,
               state: shipToState,
               stateCode: shipToState.split('-')[0],
             },
@@ -428,6 +432,7 @@ export function GstBilling() {
       setBillToAddress('')
       setBillToContact('')
       setBillToGstin('')
+      setBillToAadhar('')
       setRows([createDefaultRow('CUSTOM')])
       fetchRecentInvoices()
 
@@ -463,6 +468,7 @@ export function GstBilling() {
     setBillToAddress(inv.billTo?.address || '')
     setBillToContact(inv.billTo?.contactNumber || '')
     setBillToGstin(inv.billTo?.gstin || '')
+    setBillToAadhar(inv.billTo?.aadharNumber || '')
     setBillToState(
       inv.billTo?.state
         ? `${inv.billTo.stateCode ? `${inv.billTo.stateCode}-` : ''}${inv.billTo.state}`
@@ -531,6 +537,7 @@ export function GstBilling() {
     setBillToAddress('')
     setBillToContact('')
     setBillToGstin('')
+    setBillToAadhar('')
     setRows([createDefaultRow('CUSTOM')])
     gstBillingService.getNextInvoiceNumber().then((r) => {
       if (r.data?.data?.nextInvoiceNumber) {
@@ -734,6 +741,18 @@ export function GstBilling() {
                   placeholder="e.g. 33JCPPS4902F1ZB"
                   value={billToGstin}
                   onChange={(e) => setBillToGstin(e.target.value.toUpperCase())}
+                />
+              </div>
+
+              <div className="gst-field">
+                <label>Aadhar Number (Optional)</label>
+                <input
+                  type="text"
+                  className="gst-input"
+                  placeholder="e.g. 1234 5678 9012"
+                  maxLength={14}
+                  value={billToAadhar}
+                  onChange={(e) => setBillToAadhar(e.target.value)}
                 />
               </div>
             </div>
