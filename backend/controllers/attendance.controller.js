@@ -101,8 +101,17 @@ export const markAttendance = async (req, res, next) => {
 
     const now = new Date()
     const totalMinutes = now.getHours() * 60 + now.getMinutes()
-    const isOnTime = totalMinutes <= 10 * 60 + 30
-    const isCheckoutWindow = totalMinutes >= 20 * 60
+    const isMorningWindow = totalMinutes >= 10 * 60 && totalMinutes < 12 * 60
+    const isOnTime = totalMinutes >= 10 * 60 && totalMinutes < 11 * 60
+    const isCheckoutWindow = totalMinutes >= 19 * 60 && totalMinutes < 23 * 60
+
+    if (!isMorningWindow && !isCheckoutWindow) {
+      return res.status(200).json({
+        success: false,
+        outsideWindow: true,
+        message: 'Attendance is closed. Morning: 10:00 AM – 12:00 PM | Check-Out: 7:00 PM – 11:00 PM.',
+      })
+    }
 
     if (isCheckoutWindow) {
       if (existing) {

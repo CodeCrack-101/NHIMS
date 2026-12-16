@@ -6,6 +6,26 @@ import '../styles/Attendance.css'
 
 const MATCH_THRESHOLD = 0.5
 
+const getScheduleInfo = (now = new Date()) => {
+  const totalMinutes = now.getHours() * 60 + now.getMinutes()
+  if (totalMinutes >= 10 * 60 && totalMinutes < 11 * 60) {
+    return { isOpen: true, mode: 'MORNING_ONTIME', closedMessage: '' }
+  }
+  if (totalMinutes >= 11 * 60 && totalMinutes < 12 * 60) {
+    return { isOpen: true, mode: 'MORNING_LATE', closedMessage: '' }
+  }
+  if (totalMinutes >= 19 * 60 && totalMinutes < 23 * 60) {
+    return { isOpen: true, mode: 'EVENING_CHECKOUT', closedMessage: '' }
+  }
+  if (totalMinutes < 10 * 60) {
+    return { isOpen: false, mode: 'CLOSED', closedMessage: 'Camera is OFF. Morning attendance starts at 10:00 AM.' }
+  }
+  if (totalMinutes < 19 * 60) {
+    return { isOpen: false, mode: 'CLOSED', closedMessage: 'Camera is OFF. Evening check-out starts at 7:00 PM.' }
+  }
+  return { isOpen: false, mode: 'CLOSED', closedMessage: 'Camera is OFF. Attendance & check-out closed for today.' }
+}
+
 export default function AttendanceScan() {
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
@@ -16,6 +36,7 @@ export default function AttendanceScan() {
   const [modelsLoaded, setModelsLoaded] = useState(false)
   const [employees, setEmployees] = useState([])
   const [todayLogs, setTodayLogs] = useState([])
+  const [schedule, setSchedule] = useState(() => getScheduleInfo())
   const [scanStatus, setScanStatus] = useState({
     type: 'idle',
     message: 'Loading face recognition models...',
@@ -63,7 +84,55 @@ export default function AttendanceScan() {
         }
 
         await loadTodayLogs()
+      } catch (err) {
+        if (active) {
+          setScanStatus({
+            type: 'error',
+            message: err?.message || 'Unable to initialize camera or face models.',
+          })
+        }
+      }
+    }
 
+    init()
+
+    const scheduleTimer = setInterval(() => {
+      setSchedule(getScheduleInfo())
+    }, 10000)
+
+    return () => {
+      active = false
+      clearInterval(scheduleTimer)
+      if (intervalRef.current) clearInterval(intervalRef.current)
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop())
+        streamRef.current = null
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!modelsLoaded) return
+
+    let active = true
+
+    const stopCamera = () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop())
+        streamRef.current = null
+      }
+      if (videoRef.current) {
+        videoRef.current.srcObject = null
+      }
+      if (canvasRef.current) {
+        const ctx = canvasRef.current.getContext('2d')
+        ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height)
+      }
+    }
+
+    const startCamera = async () => {
+      if (streamRef.current) return
+      try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false,
@@ -80,25 +149,29 @@ export default function AttendanceScan() {
         if (active) {
           setScanStatus({
             type: 'error',
-            message: err?.message || 'Unable to initialize camera or face models.',
+            message: err?.message || 'Unable to access camera.',
           })
         }
       }
     }
 
-    init()
+    if (schedule.isOpen) {
+      startCamera()
+    } else {
+      stopCamera()
+      setScanStatus({
+        type: 'warning',
+        message: schedule.closedMessage,
+      })
+    }
 
     return () => {
       active = false
-      if (intervalRef.current) clearInterval(intervalRef.current)
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop())
-      }
     }
-  }, [])
+  }, [modelsLoaded, schedule.isOpen, schedule.closedMessage])
 
   useEffect(() => {
-    if (!modelsLoaded || employees.length === 0) return
+    if (!modelsLoaded || employees.length === 0 || !schedule.isOpen) return
 
     const labeledDescriptors = employees.map(
       (emp) =>
@@ -158,7 +231,7 @@ export default function AttendanceScan() {
           minute: '2-digit',
         })
 
-        if (res.tooEarly) {
+        if (res.tooEarly || res.outsideWindow) {
           setScanStatus({
             type: 'warning',
             message: `${matchedEmp.name} (${matchedEmp.employeeId}) — ${res.message}`,
@@ -211,7 +284,7 @@ export default function AttendanceScan() {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current)
     }
-  }, [modelsLoaded, employees])
+  }, [modelsLoaded, employees, schedule.isOpen])
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
@@ -221,7 +294,7 @@ export default function AttendanceScan() {
       <div className="attendance-header">
         <h1>Face Recognition Attendance</h1>
         <span style={{ fontSize: '0.9rem', color: '#4b5563', fontWeight: 600 }}>
-          On-Time: Till 10:30 AM (P) | After 10:30 AM: Late (L) | Checkout: After 8:00 PM | Date: {todayStr}
+          On-Time: 10:00 AM – 11:00 AM (P) | Late: 11:00 AM – 12:00 PM (P - Late) | Check-Out: 7:00 PM – 11:00 PM | Date: {todayStr}
         </span>
       </div>
 
