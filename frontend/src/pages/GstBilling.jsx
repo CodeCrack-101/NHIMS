@@ -56,6 +56,7 @@ export function GstBilling() {
   const [invoiceDate, setInvoiceDate] = useState(() => new Date().toISOString().split('T')[0])
   const [placeOfSupply, setPlaceOfSupply] = useState('33-Tamil Nadu')
   const [billerName, setBillerName] = useState('Shifa')
+  const [taxMode, setTaxMode] = useState('AUTO')
 
   // Bill To
   const [billToFirm, setBillToFirm] = useState('')
@@ -250,9 +251,11 @@ export function GstBilling() {
 
   // Financial calculations
   const isInterState = useMemo(() => {
+    if (taxMode === 'IGST') return true
+    if (taxMode === 'CGST_SGST') return false
     const code = String(placeOfSupply).split('-')[0].trim()
     return code !== '27'
-  }, [placeOfSupply])
+  }, [placeOfSupply, taxMode])
 
   const calculatedSummary = useMemo(() => {
     let subTotal = 0
@@ -352,6 +355,7 @@ export function GstBilling() {
       const payload = {
         invoiceDate,
         placeOfSupply,
+        taxMode,
         billerName,
         billTo: {
           firmName: billToFirm,
@@ -461,6 +465,14 @@ export function GstBilling() {
     // Fill metadata
     setInvoiceDate(inv.invoiceDate ? new Date(inv.invoiceDate).toISOString().split('T')[0] : '')
     setPlaceOfSupply(inv.placeOfSupply || '27-Maharashtra')
+    const posCode = String(inv.placeOfSupply || '27-Maharashtra').split('-')[0].trim()
+    if (inv.isInterState && posCode === '27') {
+      setTaxMode('IGST')
+    } else if (!inv.isInterState && posCode !== '27') {
+      setTaxMode('CGST_SGST')
+    } else {
+      setTaxMode('AUTO')
+    }
     setBillerName(inv.billerName || 'Shifa')
 
     // Fill Bill To
@@ -673,9 +685,17 @@ export function GstBilling() {
 
           <div className="gst-field">
             <label>Tax Type</label>
-            <div className={`gst-tax-type-pill ${isInterState ? 'igst' : 'cgst'}`}>
-              {isInterState ? 'IGST (Inter-State 18%)' : 'CGST + SGST (Intra-State 9% + 9%)'}
-            </div>
+            <select
+              className="gst-select"
+              value={taxMode}
+              onChange={(e) => setTaxMode(e.target.value)}
+            >
+              <option value="AUTO">
+                Auto ({isInterState ? 'IGST' : 'CGST + SGST'})
+              </option>
+              <option value="IGST">IGST Only</option>
+              <option value="CGST_SGST">CGST + SGST Only</option>
+            </select>
           </div>
 
           <div className="gst-field">
@@ -991,17 +1011,26 @@ export function GstBilling() {
                     />
                   </td>
                   <td>
-                    <select
-                      className="gst-table-select"
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      list="gst-rate-presets"
+                      className="gst-table-input"
+                      style={{ width: '72px', textAlign: 'right' }}
                       value={r.gstRate}
                       onChange={(e) => handleUpdateRow(r.id, 'gstRate', e.target.value)}
-                    >
-                      <option value="18">18%</option>
-                      <option value="12">12%</option>
-                      <option value="5">5%</option>
-                      <option value="28">28%</option>
-                      <option value="0">0%</option>
-                    </select>
+                      placeholder="%"
+                    />
+                    <datalist id="gst-rate-presets">
+                      <option value="0" />
+                      <option value="5" />
+                      <option value="9" />
+                      <option value="12" />
+                      <option value="18" />
+                      <option value="28" />
+                    </datalist>
                   </td>
                   <td style={{ textAlign: 'right', fontWeight: '700' }}>
                     ₹{r.rowTotal.toFixed(2)}

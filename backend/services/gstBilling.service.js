@@ -153,7 +153,12 @@ export const createGstInvoice = async (payload, userId, req = null) => {
   // Determine Inter-state (IGST) vs Intra-state (CGST + SGST)
   // NH Wallpaper is State 27 (Maharashtra). If place of supply starts with '27', it is Intra-state.
   const posCode = String(placeOfSupply).split('-')[0].trim()
-  const isInterState = posCode !== '27'
+  const isInterState =
+    payload.taxMode === 'IGST'
+      ? true
+      : payload.taxMode === 'CGST_SGST'
+        ? false
+        : posCode !== '27'
 
   // Process and calculate items
   let subTotal = 0
@@ -580,7 +585,12 @@ export const updateGstInvoiceAndAdjustStock = async (invoiceId, payload, userId,
   }
 
   const posCode = String(placeOfSupply).split('-')[0].trim()
-  const isInterState = posCode !== '27'
+  const isInterState =
+    payload.taxMode === 'IGST'
+      ? true
+      : payload.taxMode === 'CGST_SGST'
+        ? false
+        : posCode !== '27'
 
   let parsedUpdateDate = existingInvoice.invoiceDate
   if (invoiceDate) {
