@@ -2,11 +2,31 @@ import { getEmployeeFaceModel } from '../models/EmployeeFace.js'
 import { getAttendanceRecordModel } from '../models/AttendanceRecord.js'
 import { uploadAttendancePhoto } from '../config/attendanceCloudinary.js'
 
+const IST_TIMEZONE = 'Asia/Kolkata'
+
+const getISTDateParts = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: IST_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date)
+
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]))
+  return {
+    year: map.year,
+    month: map.month,
+    day: map.day,
+    hour: Number(map.hour) % 24,
+    minute: Number(map.minute),
+  }
+}
+
 const getTodayDateString = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
+  const { year, month, day } = getISTDateParts()
   return `${year}-${month}-${day}`
 }
 
@@ -100,7 +120,8 @@ export const markAttendance = async (req, res, next) => {
     const existing = await AttendanceRecord.findOne({ employeeId: employee.employeeId, date: today })
 
     const now = new Date()
-    const totalMinutes = now.getHours() * 60 + now.getMinutes()
+    const { hour, minute } = getISTDateParts(now)
+    const totalMinutes = hour * 60 + minute
     const isMorningWindow = totalMinutes >= 10 * 60 && totalMinutes < 12 * 60
     const isOnTime = totalMinutes >= 10 * 60 && totalMinutes < 11 * 60
     const isCheckoutWindow = totalMinutes >= 19 * 60 && totalMinutes < 23 * 60
@@ -188,7 +209,7 @@ export const markAttendance = async (req, res, next) => {
       timedOut: isLate,
       message: isOnTime
         ? `${employee.name} marked P!`
-        : `${employee.name} marked P (Late) at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`,
+        : `${employee.name} marked P (Late) at ${now.toLocaleTimeString('en-IN', { timeZone: IST_TIMEZONE, hour: '2-digit', minute: '2-digit' })}.`,
       data: record,
     })
   } catch (error) {
