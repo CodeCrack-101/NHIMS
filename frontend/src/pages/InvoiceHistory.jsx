@@ -843,6 +843,75 @@ export function InvoiceHistory({ defaultPaymentStatus = 'ALL' }) {
                   <strong>{formatINR(selectedInvoice.finalTotal)}</strong>
                 </div>
 
+                {(() => {
+                  const status = (selectedInvoice.paymentStatus || 'PAID').toUpperCase()
+                  const hasAdvHistory = Number(selectedInvoice.advanceAmount) > 0
+                  const timeSuffix = selectedInvoice.paymentTime ? ` @ ${selectedInvoice.paymentTime}` : ''
+                  const payModeText = selectedInvoice.paymentMode ? ` (${selectedInvoice.paymentMode}${timeSuffix})` : ''
+
+                  if (status === 'ADVANCE') {
+                    const pendingDue =
+                      selectedInvoice.remainingAmount ??
+                      Math.max(0, (Number(selectedInvoice.finalTotal) || 0) - (Number(selectedInvoice.advanceAmount) || 0))
+                    return (
+                      <>
+                        <div className="confirm-row" style={{ color: '#b45309', fontWeight: '700' }}>
+                          <span>Payment Status:</span>
+                          <strong>ADVANCE{payModeText}</strong>
+                        </div>
+                        <div className="confirm-row" style={{ color: '#92400e' }}>
+                          <span>Advance Paid:</span>
+                          <strong>{formatINR(selectedInvoice.advanceAmount || 0)}</strong>
+                        </div>
+                        <div className="confirm-row" style={{ color: '#b91c1c', fontWeight: '700' }}>
+                          <span>Pending / Due:</span>
+                          <strong>{formatINR(pendingDue)}</strong>
+                        </div>
+                      </>
+                    )
+                  }
+
+                  if (status === 'UNPAID') {
+                    return (
+                      <div className="confirm-row" style={{ color: '#b91c1c', fontWeight: '700' }}>
+                        <span>Payment Status:</span>
+                        <strong>UNPAID{payModeText}</strong>
+                      </div>
+                    )
+                  }
+
+                  return (
+                    <>
+                      <div className="confirm-row" style={{ color: '#15803d', fontWeight: '700' }}>
+                        <span>Payment Status:</span>
+                        <strong>PAID{payModeText}</strong>
+                      </div>
+                      {hasAdvHistory && (
+                        <>
+                          <div className="confirm-row" style={{ color: '#92400e', fontSize: '12.5px' }}>
+                            <span>
+                              Adv Paid
+                              {selectedInvoice.advancePaymentMode
+                                ? ` (${selectedInvoice.advancePaymentMode}${selectedInvoice.advancePaymentTime ? ` @ ${selectedInvoice.advancePaymentTime}` : ''})`
+                                : ''}
+                              :
+                            </span>
+                            <strong>{formatINR(selectedInvoice.advanceAmount || 0)}</strong>
+                          </div>
+                          <div className="confirm-row" style={{ color: '#15803d', fontSize: '12.5px' }}>
+                            <span>Rem Paid{payModeText}:</span>
+                            <strong>
+                              {formatINR(
+                                Math.max(0, (Number(selectedInvoice.finalTotal) || 0) - (Number(selectedInvoice.advanceAmount) || 0))
+                              )}
+                            </strong>
+                          </div>
+                        </>
+                      )}
+                    </>
+                  )
+                })()}
+
                 <div style={{ marginTop: '18px', textAlign: 'right' }}>
                   <p style={{ margin: 0, fontSize: '12.5px', fontWeight: '800', color: '#0f172a' }}>For NH Wallpaper</p>
                   <p style={{ margin: '4px 0 0', fontSize: '12px', fontWeight: '700', color: '#1e293b' }}>

@@ -108,6 +108,8 @@ export const generateInvoiceImageBlob = async (invoice) => {
   const right = PAGE_W - MARGIN_X
   const billerDisplayName = invoice.billerName || invoice.createdBy?.fullName || invoice.createdBy?.email || 'Admin'
   const isUnpaid = (invoice.paymentStatus || '').toUpperCase() === 'UNPAID'
+  const isAdvance = (invoice.paymentStatus || '').toUpperCase() === 'ADVANCE'
+  const hasAdvanceHistory = Number(invoice.advanceAmount) > 0
 
   // White page background
   p.rect(0, 0, PAGE_W, pageH, [255, 255, 255])
@@ -246,7 +248,8 @@ export const generateInvoiceImageBlob = async (invoice) => {
   const summaryW = 48
   const summaryX = right - summaryW
   const hasGst = Boolean(invoice.taxRate && invoice.taxRate > 0)
-  const summaryH = hasGst ? 31 : 27
+  const extraAdvH = isAdvance || hasAdvanceHistory ? 9 : 0
+  const summaryH = (hasGst ? 31 : 27) + extraAdvH
   p.rect(summaryX, y, summaryW, summaryH, [248, 250, 252], [203, 213, 225])
 
   p.font('normal', 6.5)
@@ -292,10 +295,44 @@ export const generateInvoiceImageBlob = async (invoice) => {
     p.color([185, 28, 28])
     p.text('Payment Status:', summaryX + 2.5, finalY + 7.5)
     p.text(`UNPAID${payModeLabel}`, right - 2.5, finalY + 7.5, 'right')
+  } else if (isAdvance) {
+    p.color([180, 83, 9])
+    p.text('Payment Status:', summaryX + 2.5, finalY + 7.5)
+    p.text(`ADVANCE${payModeLabel}`, right - 2.5, finalY + 7.5, 'right')
+
+    p.font('normal', 6)
+    p.color([146, 64, 14])
+    p.text('Advance Paid:', summaryX + 2.5, finalY + 12)
+    p.font('bold', 6)
+    p.text(formatCurrency(invoice.advanceAmount || 0), right - 2.5, finalY + 12, 'right')
+
+    p.font('normal', 6)
+    p.color([185, 28, 28])
+    p.text('Pending / Due:', summaryX + 2.5, finalY + 16.5)
+    p.font('bold', 6)
+    p.text(formatCurrency(invoice.remainingAmount ?? Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0))), right - 2.5, finalY + 16.5, 'right')
   } else {
     p.color([21, 128, 61])
     p.text('Payment Status:', summaryX + 2.5, finalY + 7.5)
     p.text(`PAID${payModeLabel}`, right - 2.5, finalY + 7.5, 'right')
+
+    if (hasAdvanceHistory) {
+      const advTime = invoice.advancePaymentTime ? ` @ ${invoice.advancePaymentTime}` : ''
+      const advMode = invoice.advancePaymentMode ? ` (${invoice.advancePaymentMode}${advTime})` : ''
+      const remPaid = Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0))
+
+      p.font('normal', 5.8)
+      p.color([146, 64, 14])
+      p.text(`Adv Paid${advMode}:`, summaryX + 2.5, finalY + 12)
+      p.font('bold', 5.8)
+      p.text(formatCurrency(invoice.advanceAmount || 0), right - 2.5, finalY + 12, 'right')
+
+      p.font('normal', 5.8)
+      p.color([21, 128, 61])
+      p.text(`Rem Paid${payModeLabel}:`, summaryX + 2.5, finalY + 16.5)
+      p.font('bold', 5.8)
+      p.text(formatCurrency(remPaid), right - 2.5, finalY + 16.5, 'right')
+    }
   }
 
   // Stamp badge on left side of summary (compact, no overlap with summary box)
@@ -310,6 +347,13 @@ export const generateInvoiceImageBlob = async (invoice) => {
     p.text('UNPAID', stampX + stampW / 2, stampY + 4.5, 'center')
     p.font('bold', 4.5)
     p.text('PAYMENT PENDING', stampX + stampW / 2, stampY + 7.8, 'center')
+  } else if (isAdvance) {
+    p.rect(stampX, stampY, stampW, stampH, [255, 251, 235], [245, 158, 11])
+    p.font('bold', 7.8)
+    p.color([180, 83, 9])
+    p.text('ADVANCE', stampX + stampW / 2, stampY + 4.5, 'center')
+    p.font('bold', 4.5)
+    p.text('PARTIAL PAID', stampX + stampW / 2, stampY + 7.8, 'center')
   } else {
     p.rect(stampX, stampY, stampW, stampH, [240, 253, 244], [34, 197, 94])
     p.font('bold', 8)

@@ -36,7 +36,11 @@ export const sendInvoiceImageToWhatsApp = async (invoice) => {
   const blob = await generateInvoiceImageBlob(invoice)
   const fileName = `${invoice.invoiceNumber}.png`
   const file = new File([blob], fileName, { type: 'image/png' })
-  const caption = `NH Wallpaper – Invoice ${invoice.invoiceNumber}\nCustomer: ${invoice.customerName}\nFinal Amount: ${formatINR(invoice.finalTotal)}\nThank you for your business!`
+  const isAdvance = (invoice.paymentStatus || '').toUpperCase() === 'ADVANCE'
+  const advanceLines = isAdvance
+    ? `\nAdvance Paid: ${formatINR(invoice.advanceAmount || 0)}\nPending / Due: ${formatINR(invoice.remainingAmount ?? Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0)))}`
+    : ''
+  const caption = `NH Wallpaper – Invoice ${invoice.invoiceNumber}\nCustomer: ${invoice.customerName}\nFinal Amount: ${formatINR(invoice.finalTotal)}${advanceLines}\nThank you for your business!`
 
   // 1. Native share sheet with image file (Android, iOS, Windows/Chrome, etc.)
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -120,6 +124,12 @@ export const sendInvoiceToWhatsApp = (invoice) => {
       ? `\n*GST (${invoice.taxRate}%):* + ₹${Number(invoice.taxAmount).toFixed(2)}`
       : ''
 
+  const statusUpper = (invoice.paymentStatus || 'PAID').toUpperCase()
+  const paymentLines =
+    statusUpper === 'ADVANCE'
+      ? `\n*Status:* ADVANCE (${invoice.paymentMode || 'Cash'})\n*Advance Paid:* ${formatINR(invoice.advanceAmount || 0)}\n*Pending / Due:* *${formatINR(invoice.remainingAmount ?? Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0)))}*`
+      : `\n*Status:* ${statusUpper}${invoice.paymentMode ? ` (${invoice.paymentMode})` : ''}`
+
   const message = `*NH WALLPAPER – INVOICE* 🧾
 ----------------------------------------
 *Invoice No:* ${invoice.invoiceNumber}
@@ -133,7 +143,7 @@ ${itemsText}
 ----------------------------------------
 *Total Rolls:* ${invoice.totalQuantity} Rolls
 *Subtotal:* ${formatINR(invoice.subtotal)}${discountLine}${taxLine}
-*FINAL AMOUNT:* *${formatINR(invoice.finalTotal)}*
+*FINAL AMOUNT:* *${formatINR(invoice.finalTotal)}*${paymentLines}
 ----------------------------------------
 📍 *NH Wallpaper*
 Rani Residency, Shop No 02, Opp Alpha Park Building Near Taj Darbar Hotel, Chirag Nagar, Ghatkopar (W), Mumbai 400086
