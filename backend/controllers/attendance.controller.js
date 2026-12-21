@@ -30,6 +30,52 @@ const getTodayDateString = () => {
   return `${year}-${month}-${day}`
 }
 
+export const autoMarkAbsentAfterNoon = async () => {
+  try {
+    const now = new Date()
+    const { hour } = getISTDateParts(now)
+    if (hour < 12) return
+
+    const EmployeeFace = getEmployeeFaceModel()
+    const AttendanceRecord = getAttendanceRecordModel()
+    const today = getTodayDateString()
+
+    const [employees, existingRecords] = await Promise.all([
+      EmployeeFace.find({ isActive: true }).lean(),
+      AttendanceRecord.find({ date: today }).select('employeeId').lean(),
+    ])
+
+    if (!employees.length) return
+
+    const markedSet = new Set(existingRecords.map((r) => r.employeeId))
+    const missingEmployees = employees.filter((emp) => !markedSet.has(emp.employeeId))
+    if (!missingEmployees.length) return
+
+    const ops = missingEmployees.map((emp) => ({
+      updateOne: {
+        filter: { employeeId: emp.employeeId, date: today },
+        update: {
+          $setOnInsert: {
+            employeeId: emp.employeeId,
+            employeeName: emp.name,
+            department: emp.department || 'Staff',
+            date: today,
+            status: 'A',
+            isLate: false,
+            checkInTime: now,
+            confidence: 0,
+          },
+        },
+        upsert: true,
+      },
+    }))
+
+    await AttendanceRecord.bulkWrite(ops, { ordered: false })
+  } catch (err) {
+    console.error('[Attendance Auto-Absent Error]:', err.message)
+  }
+}
+
 export const registerEmployeeFace = async (req, res, next) => {
   try {
     const { employeeId, name, department, faceDescriptor, photoBase64 } = req.body
