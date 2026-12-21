@@ -36,11 +36,23 @@ export const sendInvoiceImageToWhatsApp = async (invoice) => {
   const blob = await generateInvoiceImageBlob(invoice)
   const fileName = `${invoice.invoiceNumber}.png`
   const file = new File([blob], fileName, { type: 'image/png' })
-  const isAdvance = (invoice.paymentStatus || '').toUpperCase() === 'ADVANCE'
-  const advanceLines = isAdvance
-    ? `\nAdvance Paid: ${formatINR(invoice.advanceAmount || 0)}\nPending / Due: ${formatINR(invoice.remainingAmount ?? Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0)))}`
-    : ''
-  const caption = `NH Wallpaper – Invoice ${invoice.invoiceNumber}\nCustomer: ${invoice.customerName}\nFinal Amount: ${formatINR(invoice.finalTotal)}${advanceLines}\nThank you for your business!`
+  const statusUpper = (invoice.paymentStatus || 'PAID').toUpperCase()
+  const isAdvance = statusUpper === 'ADVANCE'
+  const isUnpaid = statusUpper === 'UNPAID'
+  const hasAdvanceHistory = Number(invoice.advanceAmount) > 0
+  const pendingAmount =
+    invoice.remainingAmount ??
+    Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0))
+
+  const statusLines = isAdvance
+    ? `\nStatus: ADVANCE${invoice.paymentMode ? ` (${invoice.paymentMode})` : ''}\nAdvance Paid: ${formatINR(invoice.advanceAmount || 0)}\nPending / Due: ${formatINR(pendingAmount)}`
+    : isUnpaid
+      ? `\nStatus: UNPAID (Pending)\nPending / Due: ${formatINR(invoice.remainingAmount ?? invoice.finalTotal)}`
+      : hasAdvanceHistory
+        ? `\nStatus: PAID${invoice.paymentMode ? ` (${invoice.paymentMode})` : ''}\nAdvance Paid: ${formatINR(invoice.advanceAmount || 0)}\nRemaining Paid: ${formatINR(Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0)))}`
+        : `\nStatus: PAID${invoice.paymentMode ? ` (${invoice.paymentMode})` : ''}`
+
+  const caption = `NH Wallpaper – Invoice ${invoice.invoiceNumber}\nCustomer: ${invoice.customerName}\nFinal Amount: ${formatINR(invoice.finalTotal)}${statusLines}\nThank you for your business!`
 
   // 1. Native share sheet with image file (Android, iOS, Windows/Chrome, etc.)
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -125,10 +137,18 @@ export const sendInvoiceToWhatsApp = (invoice) => {
       : ''
 
   const statusUpper = (invoice.paymentStatus || 'PAID').toUpperCase()
+  const hasAdvanceHistory = Number(invoice.advanceAmount) > 0
+  const pendingDue =
+    invoice.remainingAmount ??
+    Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0))
   const paymentLines =
     statusUpper === 'ADVANCE'
-      ? `\n*Status:* ADVANCE (${invoice.paymentMode || 'Cash'})\n*Advance Paid:* ${formatINR(invoice.advanceAmount || 0)}\n*Pending / Due:* *${formatINR(invoice.remainingAmount ?? Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0)))}*`
-      : `\n*Status:* ${statusUpper}${invoice.paymentMode ? ` (${invoice.paymentMode})` : ''}`
+      ? `\n*Status:* ADVANCE (${invoice.paymentMode || 'Cash'})\n*Advance Paid:* ${formatINR(invoice.advanceAmount || 0)}\n*Pending / Due:* *${formatINR(pendingDue)}*`
+      : statusUpper === 'UNPAID'
+        ? `\n*Status:* UNPAID (Pending)${invoice.paymentMode ? ` (${invoice.paymentMode})` : ''}\n*Pending / Due:* *${formatINR(invoice.remainingAmount ?? invoice.finalTotal)}*`
+        : hasAdvanceHistory
+          ? `\n*Status:* PAID${invoice.paymentMode ? ` (${invoice.paymentMode})` : ''}\n*Advance Paid:* ${formatINR(invoice.advanceAmount || 0)}\n*Remaining Paid:* ${formatINR(Math.max(0, (Number(invoice.finalTotal) || 0) - (Number(invoice.advanceAmount) || 0)))}`
+          : `\n*Status:* ${statusUpper}${invoice.paymentMode ? ` (${invoice.paymentMode})` : ''}`
 
   const message = `*NH WALLPAPER – INVOICE* 🧾
 ----------------------------------------
