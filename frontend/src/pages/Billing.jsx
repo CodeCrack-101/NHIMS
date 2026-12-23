@@ -1605,6 +1605,58 @@ export function Billing() {
         setSelectedInvoiceModal(createdInvoice)
       }
     } catch (err) {
+      if (
+        err.response?.status === 409 &&
+        err.response?.data?.code === 'DUPLICATE_BILL_WARNING'
+      ) {
+        const dupMsg =
+          err.response.data.message ||
+          'A similar bill was already created today.'
+        showToast({
+          type: 'warning',
+          title: 'Duplicate Bill Detected',
+          message: dupMsg,
+          duration: 7000,
+        })
+        const proceedAnyway = window.confirm(
+          `⚠️ Duplicate Bill Detected!\n\n${dupMsg}\n\nDo you still want to create this bill anyway?`
+        )
+        if (proceedAnyway) {
+          try {
+            const retryRes = await billingService.createBill(
+              { ...payload, forceCreate: true },
+              `${idempotencyKeyRef.current}-force`
+            )
+            const createdInvoice = retryRes.data?.data?.invoice
+            const nextNo = retryRes.data?.data?.nextInvoiceNumber
+            setShowConfirmModal(false)
+            showToast({
+              type: 'success',
+              title: 'Invoice Generated',
+              message: `${createdInvoice?.invoiceNumber} created & ${createdInvoice?.totalQuantity} rolls deducted from inventory!`,
+              duration: 4200,
+            })
+            handleResetForm()
+            if (nextNo) setNextInvoiceNumber(nextNo)
+            await loadBillingCatalogues(true)
+            await loadInvoiceHistory(historySearch, historyDate, true)
+            if (createdInvoice) {
+              setSelectedInvoiceModal(createdInvoice)
+            }
+            return
+          } catch (retryErr) {
+            setShowConfirmModal(false)
+            showToast(
+              'error',
+              retryErr.response?.data?.message ||
+                'Failed to generate invoice. Inventory was not modified.'
+            )
+            return
+          }
+        }
+        setShowConfirmModal(false)
+        return
+      }
       setShowConfirmModal(false)
       showToast(
         'error',

@@ -181,6 +181,7 @@ export const createBillTransaction = async ({
   idempotencyKey = null,
   billerName = '',
   invoiceDate = null,
+  forceCreate = false,
   userId,
   req,
 }) => {
@@ -233,6 +234,59 @@ export const createBillTransaction = async ({
       400,
       'EMPTY_BILL_ITEMS'
     )
+  }
+
+  // 2b. Duplicate Bill Check (same day + mobile + customerName + catalogue + patternNumber)
+  if (!forceCreate) {
+    const targetDate = invoiceDate ? new Date(invoiceDate) : new Date()
+    const dayStart = new Date(targetDate)
+    dayStart.setHours(0, 0, 0, 0)
+    const dayEnd = new Date(targetDate)
+    dayEnd.setHours(23, 59, 59, 999)
+
+    const escapeRegex = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const sameDayInvoices = await Invoice.find({
+      invoiceDate: { $gte: dayStart, $lte: dayEnd },
+      mobileNumber: normalizedMobile,
+      customerName: new RegExp(`^${escapeRegex(cleanName)}$`, 'i'),
+    })
+      .populate('createdBy', 'fullName email role')
+      .sort({ createdAt: -1 })
+      .lean()
+
+    const normalizeKey = (val) => String(val || '').trim().toLowerCase()
+    const incomingPairs = new Set(
+      items.map((it) => `${normalizeKey(it.catalogueName)}::${normalizeKey(it.patternNumber)}`)
+    )
+
+    for (const existing of sameDayInvoices) {
+      const matchedItems = (existing.items || []).filter((it) =>
+        incomingPairs.has(`${normalizeKey(it.catalogueName)}::${normalizeKey(it.patternNumber)}`)
+      )
+      if (matchedItems.length > 0) {
+        const employeeName =
+          existing.billerName || existing.createdBy?.fullName || 'an employee'
+        const matchedSummary = matchedItems
+          .map((it) => `${it.catalogueName} - ${it.patternNumber}`)
+          .join(', ')
+        return {
+          duplicateWarning: true,
+          message: `Bill already made today by ${employeeName} for ${cleanName} (${normalizedMobile}) [${matchedSummary}].`,
+          duplicateInfo: {
+            invoiceId: existing._id,
+            invoiceNumber: existing.invoiceNumber,
+            employeeName,
+            customerName: existing.customerName,
+            mobileNumber: existing.mobileNumber,
+            createdAt: existing.createdAt,
+            matchedItems: matchedItems.map((it) => ({
+              catalogueName: it.catalogueName,
+              patternNumber: it.patternNumber,
+            })),
+          },
+        }
+      }
+    }
   }
 
   const consolidatedMap = new Map()

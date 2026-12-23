@@ -86,6 +86,7 @@ export const createBillController = async (req, res, next) => {
       advancePaymentMode,
       advancePaymentTime,
       note,
+      forceCreate,
     } = req.body
 
     const headerIdempotencyKey = req.headers['x-idempotency-key']
@@ -110,9 +111,19 @@ export const createBillController = async (req, res, next) => {
       note: note || '',
       billerName: enforcedBillerName,
       invoiceDate,
+      forceCreate: Boolean(forceCreate),
       userId: req.user.id,
       req,
     })
+
+    if (result.duplicateWarning) {
+      return res.status(409).json({
+        success: false,
+        code: 'DUPLICATE_BILL_WARNING',
+        message: result.message,
+        data: result.duplicateInfo,
+      })
+    }
 
     const nextInvoiceNumber = await generateNextInvoiceNumber()
 
