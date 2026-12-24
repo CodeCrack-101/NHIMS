@@ -7,6 +7,7 @@ import { SearchableSelect } from '../components/SearchableSelect.jsx'
 import { useToast } from '../context/ToastContext.jsx'
 import { useDownloadProgress } from '../context/DownloadProgressContext.jsx'
 import { downloadGstInvoicePdf, printGstInvoiceDocument } from '../utils/exportGstInvoicePdf.js'
+import { exportGstReportExcel, exportGstReportPdf } from '../utils/exportGstReport.js'
 import { TableSkeleton } from '../components/Skeleton.jsx'
 import '../styles/GstBilling.css'
 
@@ -1176,14 +1177,40 @@ export function GstBilling() {
       <div className="gst-main-card gst-history-card">
         <div className="gst-card-section-title">
           <h3>Previously Generated GST Tax Invoices</h3>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={fetchRecentInvoices}
-            style={{ padding: '4px 12px', fontSize: '12px' }}
-          >
-            Refresh
-          </button>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={recentInvoices.length === 0}
+              onClick={() => {
+                exportGstReportExcel(recentInvoices)
+                showToast('GST Sale Report exported to Excel', 'success')
+              }}
+              style={{ padding: '4px 12px', fontSize: '12px' }}
+            >
+              Export Excel
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={recentInvoices.length === 0}
+              onClick={() => {
+                exportGstReportPdf(recentInvoices)
+                showToast('GST Sale Report exported to PDF', 'success')
+              }}
+              style={{ padding: '4px 12px', fontSize: '12px' }}
+            >
+              Export PDF
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={fetchRecentInvoices}
+              style={{ padding: '4px 12px', fontSize: '12px' }}
+            >
+              Refresh
+            </button>
+          </div>
         </div>
 
         {loadingHistory ? (
