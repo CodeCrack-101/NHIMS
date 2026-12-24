@@ -113,6 +113,9 @@ export function GstBilling() {
 
   // Recent GST Invoices
   const [recentInvoices, setRecentInvoices] = useState([])
+  const [historySearch, setHistorySearch] = useState('')
+  const [historyDateFrom, setHistoryDateFrom] = useState('')
+  const [historyDateTo, setHistoryDateTo] = useState('')
   const [loadingHistory, setLoadingHistory] = useState(false)
 
   // Load patterns when catalogue selected
@@ -184,6 +187,36 @@ export function GstBilling() {
       setLoadingHistory(false)
     }
   }, [])
+
+  const filteredRecentInvoices = useMemo(() => {
+    const q = historySearch.trim().toLowerCase()
+    return recentInvoices.filter((inv) => {
+      if (q) {
+        const invNo = String(inv.invoiceNumber || '').toLowerCase()
+        const firm = String(inv.billTo?.firmName || '').toLowerCase()
+        const phone = String(inv.billTo?.contactNumber || '').toLowerCase()
+        const pos = String(inv.placeOfSupply || '').toLowerCase()
+        const status = String(inv.paymentStatus || '').toLowerCase()
+        if (
+          !invNo.includes(q) &&
+          !firm.includes(q) &&
+          !phone.includes(q) &&
+          !pos.includes(q) &&
+          !status.includes(q)
+        ) {
+          return false
+        }
+      }
+      if (historyDateFrom || historyDateTo) {
+        const d = inv.invoiceDate ? new Date(inv.invoiceDate) : null
+        if (!d || Number.isNaN(d.getTime())) return false
+        const iso = d.toISOString().split('T')[0]
+        if (historyDateFrom && iso < historyDateFrom) return false
+        if (historyDateTo && iso > historyDateTo) return false
+      }
+      return true
+    })
+  }, [recentInvoices, historySearch, historyDateFrom, historyDateTo])
 
   // Row operations
   const handleAddRow = (itemType = 'CUSTOM') => {
@@ -1177,30 +1210,30 @@ export function GstBilling() {
       <div className="gst-main-card gst-history-card">
         <div className="gst-card-section-title">
           <h3>Previously Generated GST Tax Invoices</h3>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="btn-secondary"
-              disabled={recentInvoices.length === 0}
+              disabled={filteredRecentInvoices.length === 0}
               onClick={() => {
-                exportGstReportExcel(recentInvoices)
+                exportGstReportExcel(filteredRecentInvoices)
                 showToast('GST Sale Report exported to Excel', 'success')
               }}
               style={{ padding: '4px 12px', fontSize: '12px' }}
             >
-              Export Excel
+              Export Excel ({filteredRecentInvoices.length})
             </button>
             <button
               type="button"
               className="btn-secondary"
-              disabled={recentInvoices.length === 0}
+              disabled={filteredRecentInvoices.length === 0}
               onClick={() => {
-                exportGstReportPdf(recentInvoices)
+                exportGstReportPdf(filteredRecentInvoices)
                 showToast('GST Sale Report exported to PDF', 'success')
               }}
               style={{ padding: '4px 12px', fontSize: '12px' }}
             >
-              Export PDF
+              Export PDF ({filteredRecentInvoices.length})
             </button>
             <button
               type="button"
@@ -1213,10 +1246,86 @@ export function GstBilling() {
           </div>
         </div>
 
+        <div
+          style={{
+            display: 'flex',
+            gap: '10px',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            marginBottom: '12px',
+          }}
+        >
+          <input
+            type="text"
+            value={historySearch}
+            onChange={(e) => setHistorySearch(e.target.value)}
+            placeholder="Search by Invoice No, Party Name, Phone..."
+            style={{
+              flex: '1 1 220px',
+              padding: '6px 10px',
+              borderRadius: '6px',
+              border: '1px solid #cbd5e1',
+              fontSize: '13px',
+            }}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
+            <label htmlFor="gst-date-from" style={{ color: '#475569', fontWeight: 600 }}>
+              From:
+            </label>
+            <input
+              id="gst-date-from"
+              type="date"
+              value={historyDateFrom}
+              onChange={(e) => setHistoryDateFrom(e.target.value)}
+              style={{
+                padding: '5px 8px',
+                borderRadius: '6px',
+                border: '1px solid #cbd5e1',
+                fontSize: '13px',
+              }}
+            />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
+            <label htmlFor="gst-date-to" style={{ color: '#475569', fontWeight: 600 }}>
+              To:
+            </label>
+            <input
+              id="gst-date-to"
+              type="date"
+              value={historyDateTo}
+              onChange={(e) => setHistoryDateTo(e.target.value)}
+              style={{
+                padding: '5px 8px',
+                borderRadius: '6px',
+                border: '1px solid #cbd5e1',
+                fontSize: '13px',
+              }}
+            />
+          </div>
+          {(historySearch || historyDateFrom || historyDateTo) && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setHistorySearch('')
+                setHistoryDateFrom('')
+                setHistoryDateTo('')
+              }}
+              style={{ padding: '5px 10px', fontSize: '12px' }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
         {loadingHistory ? (
           <TableSkeleton rows={4} cols={6} />
-        ) : recentInvoices.length === 0 ? (
-          <div className="empty-state">No GST invoices created yet.</div>
+        ) : filteredRecentInvoices.length === 0 ? (
+          <div className="empty-state">
+            {recentInvoices.length === 0
+              ? 'No GST invoices created yet.'
+              : 'No GST invoices match your search/date filter.'}
+          </div>
         ) : (
           <table className="gst-history-table">
             <thead>
@@ -1231,7 +1340,7 @@ export function GstBilling() {
               </tr>
             </thead>
             <tbody>
-              {recentInvoices.map((inv) => (
+              {filteredRecentInvoices.map((inv) => (
                 <tr key={inv._id}>
                   <td>
                     <span className="gst-meta-pill" style={{ padding: '3px 8px', fontSize: '12px' }}>
