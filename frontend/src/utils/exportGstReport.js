@@ -68,6 +68,7 @@ export const exportGstReportExcel = (invoices = []) => {
     'Ref No.',
     'Party Name',
     'Phone No',
+    'GST No.',
     'Txn Type',
     'Status',
     'Total Amount',
@@ -77,7 +78,7 @@ export const exportGstReportExcel = (invoices = []) => {
   ]
 
   let saleRowsXml = ''
-  saleRowsXml += `<Row ss:StyleID="TitleStyle"><Cell ss:MergeAcross="10"><Data ss:Type="String">Sale</Data></Cell></Row>`
+  saleRowsXml += `<Row ss:StyleID="TitleStyle"><Cell ss:MergeAcross="11"><Data ss:Type="String">Sale</Data></Cell></Row>`
   saleRowsXml += `<Row ss:StyleID="HeaderStyle">`
   parentHeaders.forEach((h) => {
     saleRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(h)}</Data></Cell>`
@@ -90,6 +91,7 @@ export const exportGstReportExcel = (invoices = []) => {
     'Ref No.',
     'Party Name',
     'Phone No',
+    'GST No.',
     'Status',
     'Payment Type',
     'Item Name',
@@ -113,6 +115,7 @@ export const exportGstReportExcel = (invoices = []) => {
     const dateStr = formatDateIN(inv.invoiceDate)
     const partyName = inv.billTo?.firmName || inv.partyName || ''
     const phone = inv.billTo?.contactNumber || inv.partyPhone || ''
+    const gstNo = (inv.billTo?.gstin || inv.gstin || '').trim() || 'NA'
     const status = inv.paymentStatus || 'UNPAID'
     const refNo = inv.invoiceNumber || ''
     const orderNo = inv.orderNo || ''
@@ -124,6 +127,7 @@ export const exportGstReportExcel = (invoices = []) => {
     saleRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(refNo)}</Data></Cell>`
     saleRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(partyName)}</Data></Cell>`
     saleRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(phone)}</Data></Cell>`
+    saleRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(gstNo)}</Data></Cell>`
     saleRowsXml += `<Cell><Data ss:Type="String">Sale</Data></Cell>`
     saleRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(status)}</Data></Cell>`
     saleRowsXml += `<Cell><Data ss:Type="Number">${totalAmount.toFixed(2)}</Data></Cell>`
@@ -187,6 +191,7 @@ export const exportGstReportExcel = (invoices = []) => {
       flatRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(refNo)}</Data></Cell>`
       flatRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(partyName)}</Data></Cell>`
       flatRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(phone)}</Data></Cell>`
+      flatRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(gstNo)}</Data></Cell>`
       flatRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(status)}</Data></Cell>`
       flatRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(paymentType)}</Data></Cell>`
       flatRowsXml += `<Cell><Data ss:Type="String">${sanitizeXml(item.itemName || '')}</Data></Cell>`
@@ -298,14 +303,15 @@ export const exportGstReportPdf = (invoices = []) => {
     { label: 'Date', w: 22, align: 'left' },
     { label: 'Order No.', w: 18, align: 'left' },
     { label: 'Ref No.', w: 18, align: 'right' },
-    { label: 'Party Name', w: 46, align: 'left' },
-    { label: 'Phone No', w: 26, align: 'left' },
-    { label: 'Txn Type', w: 18, align: 'left' },
-    { label: 'Status', w: 18, align: 'left' },
-    { label: 'Total Amount', w: 28, align: 'right' },
+    { label: 'Party Name', w: 34, align: 'left' },
+    { label: 'Phone No', w: 24, align: 'left' },
+    { label: 'GST No.', w: 28, align: 'left' },
+    { label: 'Txn Type', w: 16, align: 'left' },
+    { label: 'Status', w: 16, align: 'left' },
+    { label: 'Total Amount', w: 26, align: 'right' },
     { label: 'Payment Type', w: 23, align: 'left' },
-    { label: 'Received/Paid', w: 30, align: 'right' },
-    { label: 'Balance', w: 30, align: 'right' },
+    { label: 'Received/Paid', w: 27, align: 'right' },
+    { label: 'Balance', w: 25, align: 'right' },
   ]
 
   const drawParentHeader = () => {
@@ -349,12 +355,14 @@ export const exportGstReportPdf = (invoices = []) => {
     }
 
     const { totalAmount, receivedAmount, balanceAmount, paymentType } = getInvoiceDerivedAmounts(inv)
+    const gstNo = (inv.billTo?.gstin || inv.gstin || '').trim() || 'NA'
     const pVals = [
       formatDateIN(inv.invoiceDate),
       String(inv.orderNo || ''),
       String(inv.invoiceNumber || ''),
-      String(inv.billTo?.firmName || inv.partyName || '').slice(0, 28),
+      String(inv.billTo?.firmName || inv.partyName || '').slice(0, 22),
       String(inv.billTo?.contactNumber || inv.partyPhone || ''),
+      gstNo,
       'Sale',
       String(inv.paymentStatus || 'UNPAID'),
       formatCurrency(totalAmount),
